@@ -1,381 +1,563 @@
 # Open Plate
 
-**Universal File Naming API**
+### Universal File Naming API
 
-Open Plate is an open-source REST API that converts raw filenames into standardized, machine-readable names. It provides a consistent naming format that makes files easier to identify, organize, and manage across applications and platforms.
+**Generate consistent, structured, and traceable filenames through a simple API and web interface.**
+
+Open Plate is a developer-focused file naming platform that converts human-readable file descriptions into standardized filenames. It provides a REST API for generating and retrieving naming records, a web interface for interacting with the API, and SQLite storage for local development and PostgreSQL support for configured production deployments.
+
+## Current Availability
+
+- **Public website preview:** [Open Plate temporary preview](https://odd-glade-4545.trinab.workers.dev/). This deployment hosts the frontend only. The backend API is not deployed at this URL, so sign-in, cloud sync, and other backend-dependent features are not available in this preview. The preview URL is temporary.
+- **Browser extension:** The extension implementation and automated tests are complete. It is not publicly distributed yet; public release is awaiting approval. Manual Chrome testing is still marked as not verified in `extension/QA_RESULTS.md`, and the store-preparation checklist remains open.
+
+
+[Features](#features) · [Getting Started](#getting-started) · [GitHub Codespaces](#run-with-github-codespaces) · [API Reference](#api-reference) · [Testing](#testing) · [Troubleshooting](#troubleshooting)
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [How It Works](#how-it-works)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Prerequisites](#prerequisites)
+- [Getting Started](#getting-started)
+- [Run Locally on Windows](#run-locally-on-windows)
+- [Run Locally on macOS and Linux](#run-locally-on-macos-and-linux)
+- [Run with GitHub Codespaces](#run-with-github-codespaces)
+- [API Reference](#api-reference)
+- [Naming Convention](#naming-convention)
+- [Configuration](#configuration)
+- [Testing](#testing)
+- [Production Build](#production-build)
+- [Troubleshooting](#troubleshooting)
+- [Security and Data Storage](#security-and-data-storage)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
 
 ## Overview
 
-File names created across different applications often follow inconsistent naming conventions. Open Plate addresses this problem by providing a standardized filename generation system through a REST API.
+File naming becomes difficult to manage when different applications, users, and workflows follow different conventions. Inconsistent filenames are harder to identify, organize, retrieve, and process programmatically.
 
-For example:
+Open Plate provides a standardized file naming workflow. Users submit a file description through the web interface or API. Open Plate generates a structured filename and stores the resulting record so it can be retrieved later by its unique identifier.
 
-```text
-Input:
-google chrome passwords.csv
+### Project Goals
 
-Output:
-dapa_gogl_chrm_pswd_usen_6811.csv
-```
-
-The API generates a standardized filename, stores the associated record in a SQLite database, and returns a unique identifier that can be used to retrieve the record later.
+- Standardize filenames using a predictable naming convention.
+- Provide a reusable REST API for file naming workflows.
+- Offer a web interface for generating and viewing naming results.
+- Persist generated records using SQLite.
+- Support automated testing and maintainable development.
+- Make the project easy to run locally or in GitHub Codespaces.
 
 ## Features
 
-- **Universal filename parsing** — Processes raw filenames using rule-based parsing.
-- **Standardized naming** — Generates structured, machine-readable filenames.
-- **Platform configuration** — Supports platform configuration through the `PLATFORM` environment variable.
-- **Extension handling** — Preserves the original file extension and uses `NAKF` when no extension is provided.
-- **Persistent storage** — Stores generated filename records in SQLite.
-- **UUID-based retrieval** — Assigns a unique identifier to each stored record.
-- **REST API** — Provides endpoints for generating and retrieving filenames.
-- **Swagger UI** — Offers interactive API documentation through OpenAPI 3.0.
-- **Automated testing** — Uses Jest and Supertest to test the parser, service, and API routes.
+### File Naming API
 
-## Filename Format
+- Generate standardized filenames from submitted naming information.
+- Return generated filenames and unique record identifiers.
+- Retrieve previously stored records by identifier.
+- Versioned API endpoints under `/api/v1`.
 
-Open Plate follows this naming structure:
+### Web Interface
+
+- React-based interface for interacting with Open Plate.
+- Form-based filename generation and file upload interface.
+- Structured presentation of generated results.
+- Sidebar navigation and documentation modal.
+- API error handling and user feedback.
+
+### Data Persistence
+
+- SQLite-backed storage for naming records.
+- Unique identifiers for retrieving stored records.
+- Database initialization and persistence managed by the backend.
+
+### Developer Experience
+
+- TypeScript backend and frontend.
+- Automated backend tests with Jest and Supertest.
+- Frontend development and production build scripts.
+- GitHub Codespaces development-container configuration.
+- One-command startup through `npm run codespace`.
+
+> **Note:** The exact filename-generation rules and upload behavior are defined by the implementation. Refer to `Blueprint.txt` and the API source for authoritative behavior.
+
+## How It Works
+
+1. A user submits naming information through the frontend or REST API.
+2. The backend validates and processes the submitted information.
+3. The naming logic generates a standardized filename.
+4. The backend stores the naming record in SQLite.
+5. The API returns the generated filename and its record identifier.
+6. The user can retrieve the stored record using that identifier.
+
+### High-Level Architecture
 
 ```text
-<platform>_<place>_<persona>_<purpose>[_extras...]_<language>_<date>.<extension>
+┌─────────────────────────────────────┐
+│            User / Client            │
+└──────────────────┬──────────────────┘
+                   │
+                   ▼
+┌─────────────────────────────────────┐
+│       React + TypeScript UI         │
+│          Vite Development           │
+└──────────────────┬──────────────────┘
+                   │ HTTP / REST API
+                   ▼
+┌─────────────────────────────────────┐
+│       Express + TypeScript API      │
+│                                     │
+│  Validation → Naming Logic → Routes │
+└──────────────────┬──────────────────┘
+                   │
+                   ▼
+┌─────────────────────────────────────┐
+│             SQLite                  │
+│       Persistent Naming Records     │
+└─────────────────────────────────────┘
 ```
 
-| Component | Description | Example |
-|---|---|---|
-| `platform` | Identifies the configured platform | `dapa` |
-| `place` | Encoded place or application-related term | `gogl` |
-| `persona` | Encoded persona-related term | `chrm` |
-| `purpose` | Encoded purpose-related term | `pswd` |
-| `extras` | Optional additional codes | Depends on input |
-| `language` | Language code | `usen` |
-| `date` | Generated date code | `6811` |
-| `extension` | Original file extension | `csv` |
-
-**Example:**
-
-```text
-dapa_gogl_chrm_pswd_usen_6811.csv
-```
-
-The parser tokenizes the filename, applies configured word mappings and stop-word rules, and generates codes according to the project's naming rules.
-
-The exact output depends on the input, parser rules, configuration, and date.
+During development, Vite proxies API requests to the backend.
 
 ## Technology Stack
 
-| Technology | Purpose |
+| Layer | Technology |
 |---|---|
-| TypeScript | Application development with static typing |
-| Node.js | JavaScript runtime |
-| Express.js | HTTP server and REST API routing |
-| SQLite | Persistent storage |
-| better-sqlite3 | SQLite database integration |
-| Swagger UI Express | Interactive API documentation |
-| OpenAPI 3.0 | API specification |
-| Jest | Automated testing |
-| Supertest | HTTP endpoint testing |
-| ts-node | Running TypeScript during development |
+| Backend runtime | Node.js 22+ |
+| Backend language | TypeScript |
+| Backend framework | Express |
+| Database | SQLite via `better-sqlite3` |
+| Frontend framework | React |
+| Frontend language | TypeScript |
+| Frontend tooling | Vite |
+| Test framework | Jest |
+| API testing | Supertest |
+| Development environment | GitHub Codespaces / VS Code |
 
 ## Project Structure
 
 ```text
-Open-Plate/
+dapa_open_plate/
+├── .devcontainer/
+│   └── devcontainer.json       # Codespaces configuration (Node 22 image)
+├── .github/
+│   └── copilot-instructions.md # Repository-specific guidance
+├── focus/                      # Backend tests
+├── frontend/
+│   ├── public/                 # Static assets
+│   ├── src/
+│   │   ├── components/         # React UI components
+│   │   ├── services/           # API client
+│   │   ├── types/              # TypeScript types
+│   │   ├── App.tsx             # Main application
+│   │   ├── index.css           # Application styles
+│   │   └── main.tsx            # Frontend entry point
+│   ├── .env.example            # Frontend environment template
+│   ├── package.json
+│   └── vite.config.ts
+├── scripts/
+│   └── start-codespace.sh      # Codespaces startup script
 ├── src/
-│   ├── index.ts
-│   ├── nameParser.ts
-│   ├── plateService.ts
-│   ├── db.ts
-│   ├── router.ts
-│   └── swagger.ts
-├── focus/
-│   ├── nameParser.test.ts
-│   ├── plateService.test.ts
-│   └── router.test.ts
+│   ├── db.ts                   # Database setup and access
+│   ├── index.ts                # Backend entry point
+│   ├── plateService.ts         # Naming service
+│   └── router.ts               # API routes
+├── .gitignore
+├── .nvmrc                      # Node.js version (22)
+├── Blueprint.txt               # Project specification
 ├── jest.config.ts
-├── package.json
+├── LICENSE
+├── package.json                # Backend scripts and dependencies
 ├── package-lock.json
 ├── tsconfig.json
-├── .gitignore
-├── LICENSE
 └── README.md
 ```
 
-### Main Components
+The structure highlights the principal files. Other test and configuration files may also be present. The `dist/`, `node_modules/` and `openplate.db` entries are generated at build or run time.
 
-| File | Responsibility |
-|---|---|
-| `index.ts` | Initializes Express, configures middleware, registers API routes and Swagger UI, and starts the server. |
-| `nameParser.ts` | Parses raw filenames and converts filename components into standardized codes. |
-| `plateService.ts` | Generates standardized filenames and coordinates the filename-generation workflow. |
-| `db.ts` | Handles SQLite database operations. |
-| `router.ts` | Defines the API endpoints for creating and retrieving plate records. |
-| `swagger.ts` | Defines the OpenAPI specification used by Swagger UI. |
-| `nameParser.test.ts` | Tests filename parsing behavior. |
-| `plateService.test.ts` | Tests filename generation and related service behavior. |
-| `router.test.ts` | Tests API routes and HTTP responses. |
+---
 
-## Installation and Setup
+## Prerequisites
 
-### 1. Clone the repository
+- **Node.js 22 or newer.** This is a hard requirement: `better-sqlite3` v13 declares `node >=22`, and running it on Node 20 crashes the process (see [Troubleshooting](#segmentation-fault-on-startup)).
+- **npm** (included with Node.js).
+- **Git**.
+- A terminal or code editor. Visual Studio Code is recommended.
+
+Check your versions:
+
+```bash
+node --version    # must print v22.x.x or newer
+npm --version
+git --version
+```
+
+The `.nvmrc` file pins the intended major version. If you use `nvm`, run `nvm use` in the project root.
+
+---
+
+## Getting Started
+
+Clone the repository:
 
 ```bash
 git clone https://github.com/dataparts/dapa_open_plate.git
 cd dapa_open_plate
 ```
 
-### 2. Install dependencies
+The DataParts repository uses `dev` as its integration branch. After cloning, switch to `dev` if Git checks out another branch:
 
 ```bash
-npm install
+git checkout dev
 ```
 
-### 3. Configure the platform (optional)
+Install backend dependencies:
 
-Open Plate supports platform configuration through the `PLATFORM` environment variable.
+```bash
+npm ci
+```
 
-For PowerShell:
+Install frontend dependencies:
+
+```bash
+npm --prefix frontend ci
+```
+
+Let both commands finish. Do not interrupt `npm ci` with `Ctrl+C`, because that leaves `node_modules` partially installed.
+
+---
+
+## Run Locally on Windows
+
+These instructions use PowerShell and Visual Studio Code.
+
+### 1. Install Node.js 22
+
+Install Node.js 22 and verify it:
 
 ```powershell
-$env:PLATFORM="dapa"
+node --version
+npm --version
 ```
 
-If the variable is not set, the application uses the default platform defined in its implementation.
+If you use a Node version manager, switch to Node.js 22 before installing dependencies.
 
-### 4. Start the development server
+### 2. Clone the repository
+
+```powershell
+git clone https://github.com/dataparts/dapa_open_plate.git
+cd dapa_open_plate
+git checkout dev
+```
+
+### 3. Install dependencies
+
+```powershell
+npm ci
+npm --prefix frontend ci
+```
+
+### 4. Start the backend
+
+In a terminal at the repository root:
+
+```powershell
+npm run dev
+```
+
+The API is expected at `http://localhost:3000`. Verify it at `http://localhost:3000/health`. Keep this terminal open.
+
+### 5. Start the frontend
+
+In a second terminal at the repository root:
+
+```powershell
+npm run frontend:dev
+```
+
+Open `http://localhost:5173`.
+
+### Note on `npm run codespace`
+
+The `npm run codespace` script uses Bash and is intended for the Codespaces Linux environment. On Windows, run the backend and frontend in two separate PowerShell terminals as shown above. Use WSL if you want to run the Bash script.
+
+---
+
+## Run Locally on macOS and Linux
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/dataparts/dapa_open_plate.git
+cd dapa_open_plate
+git checkout dev
+
+nvm use          # optional: reads .nvmrc and switches to Node 22
+npm ci
+npm --prefix frontend ci
+```
+
+### 2. Start the backend
 
 ```bash
 npm run dev
 ```
 
-The API runs at:
+The API is available at `http://localhost:3000`.
 
-```text
-http://localhost:3000
-```
+### 3. Start the frontend
 
-### 5. Open Swagger documentation
-
-Visit:
-
-http://localhost:3000/docs/
-
-Swagger UI allows you to inspect endpoints, submit requests, and view responses directly from your browser.
-
-## API Reference
-
-Base URL:
-
-```text
-http://localhost:3000
-```
-
-### 1. Generate a Standardized Filename
-
-**Endpoint:** `POST /api/v1/plate`
-
-Generates a standardized filename, stores the record, and returns its unique ID and generated name.
-
-**Request body**
-
-Content-Type: `application/json`
-
-```json
-{
-  "fileName": "google chrome passwords.csv"
-}
-```
-
-**Successful response — HTTP 201 Created**
-
-```json
-{
-  "id": "6f5949b8-8801-44f6-8552-56c45cc551e5",
-  "generatedName": "dapa_gogl_chrm_pswd_usen_26823.csv"
-}
-```
-
-The generated name and ID above illustrate the response structure; the actual values depend on the input and execution date.
-
-**Possible error — HTTP 400 Bad Request**
-
-Returned when `fileName` is missing, is not a string, or contains only whitespace.
-
-```json
-{
-  "error": "fileName is required"
-}
-```
-
-### 2. Retrieve a Stored Filename Record
-
-**Endpoint:** `GET /api/v1/plate/:id`
-
-Retrieves a previously stored record using the UUID returned by the creation endpoint.
-
-**Example request**
-
-```http
-GET /api/v1/plate/6f5949b8-8801-44f6-8552-56c45cc551e5
-```
-
-**Successful response — HTTP 200 OK**
-
-```json
-{
-  "id": "6f5949b8-8801-44f6-8552-56c45cc551e5",
-  "rawName": "google chrome passwords.csv",
-  "generatedName": "dapa_gogl_chrm_pswd_usen_26823.csv",
-  "createdAt": "2026-08-23T08:17:27.258Z"
-}
-```
-
-**Possible error responses**
-
-| Status | Meaning |
-|---|---|
-| `400 Bad Request` | Invalid plate ID. |
-| `404 Not Found` | No stored plate record exists for the supplied ID. |
-
-The API's current error messages and response structures are defined by its route implementation.
-
-## Testing
-
-Open Plate uses Jest and Supertest for automated testing.
-
-### Run the test suite
+In another terminal:
 
 ```bash
-npm test
+npm run frontend:dev
 ```
 
-### Run TypeScript compilation checks
+Open `http://localhost:5173`.
+
+### 4. Verify the API
 
 ```bash
-npx tsc
+curl http://localhost:3000/health
 ```
 
-The initial implementation was verified with:
-
-- 3 passing test suites
-- 16 passing tests
-- Successful TypeScript compilation
-
-These results describe the verified initial implementation; rerun the commands after making changes to confirm the current state.
-
-## Development Workflow
-
-Open Plate follows a modular architecture:
-
-```text
-Raw Filename
-     |
-     v
-Filename Parser
-     |
-     v
-Plate Service
-     |
-     v
-SQLite Database
-     |
-     v
-REST API Response
-```
-
-The API documentation is provided separately through Swagger UI.
-
-This separation keeps parsing rules, filename generation, database operations, HTTP routing, and API documentation organized into distinct modules.
-
-## Contributing
-
-Contributions are welcome.
-
-For changes to the DataParts repository:
-
-1. Check the existing project guidelines and open issues.
-2. Start from the latest `dev` branch.
-3. Create a separate feature branch for your changes.
-4. Implement the feature and add appropriate tests.
-5. Run TypeScript compilation and the automated test suite.
-6. Push your branch and open a pull request targeting `dev`.
-7. Address review feedback before merging.
-
-Example:
-
-```bash
-git switch dev
-git pull origin dev
-git switch -c feat/your-feature
-```
-
-After implementing and testing your changes:
-
-```bash
-git add .
-git commit -m "feat: describe your change"
-git push -u origin feat/your-feature
-```
-
-Then open a pull request on GitHub.
-
-Repository: https://github.com/dataparts/dapa_open_plate
-
-## License
-
-Open Plate includes an MIT license.
-
-## Project Status
-
-The initial implementation provides filename parsing, standardized filename generation, SQLite persistence, UUID-based record retrieval, REST API endpoints, Swagger documentation, and automated tests.
-
-Future improvements may include stronger input validation, consistent error handling, expanded API functionality, continuous integration, and additional production-readiness features.
+A successful response means the backend is running.
 
 ---
 
-**Open Plate — Universal File Naming API**
+## Run with GitHub Codespaces
 
-Built to make filenames more consistent, structured, and machine-readable.
+GitHub Codespaces provides a cloud development environment with the repository and its tools available in browser-based VS Code. No local setup is required.
 
-## GitHub Codespaces
+The repository is public, so any GitHub account can create a Codespace on it. Usage counts against that account's own free Codespaces quota.
 
-Open Plate includes a Codespaces-friendly startup flow for quick local-in-browser development in a cloud environment.
+### How the environment is configured
 
-### 1. Open the repository in GitHub Codespaces
+- `.devcontainer/devcontainer.json` uses the image `mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm`, which provides Node.js 22.
+- The container runs `npm ci && npm --prefix frontend ci` automatically after creation.
+- Ports `3000` (API) and `5173` (frontend) are forwarded.
+- `.nvmrc` contains `22`.
 
-In the GitHub repository, select "Code" and then "Codespaces". Create a new Codespace from the default branch. GitHub will build the container, install dependencies, and forward the relevant ports.
+### 1. Create a Codespace
 
-### 2. Wait for dependency installation
+1. Open **https://github.com/dataparts/dapa_open_plate**.
+2. Use the branch dropdown to select the branch containing the Codespaces setup. Select the `dev` integration branch after this update is merged.
+3. Click **Code**.
+4. Open the **Codespaces** tab.
+5. Click **Create codespace on `<branch>`**.
 
-After the Codespace is created, wait for the devcontainer to finish installing dependencies. The container runs `npm ci` and `npm --prefix frontend ci` automatically.
+> **Important:** The Codespace must be created from a branch that contains the Node 22 `devcontainer.json`. A Codespace created from a branch without it uses Node 20, and the backend will crash with a segmentation fault.
 
-### 3. Start the app
+If the Codespaces option is missing, sign in to GitHub and check that Codespaces is available for your account.
 
-From the repository root, run:
+### 2. Wait for setup to finish
+
+The first setup can take several minutes while the container is built and dependencies are installed. Wait until the terminal prompt appears.
+
+Confirm the Node version:
+
+```bash
+node --version
+```
+
+Expected output:
+
+```text
+v22.x.x
+```
+
+If it prints `v20.x.x`, rebuild the container: press `Ctrl+Shift+P`, run **Codespaces: Rebuild Container**, wait for it to finish, and check again.
+
+### 3. Start the application
+
+In the Codespaces terminal, run:
 
 ```bash
 npm run codespace
 ```
 
-This script builds the backend, waits for `GET /health` to return `200 OK`, then starts the Vite frontend on `0.0.0.0:5173`. The backend starts first and the frontend does not begin until the backend is healthy.
+The startup script:
 
-### 4. Open the app in the browser
+1. Builds the backend TypeScript source (`tsc`).
+2. Starts the backend on port `3000`.
+3. Waits for the `/health` endpoint to report healthy.
+4. Starts the Vite frontend on port `5173`.
+5. Keeps both services running while the terminal process stays active.
 
-Use the forwarded port labeled `Open Plate` on port `5173` to open the frontend in your browser. If prompted by the browser or the editor, allow the forwarded port to open.
+Expected output:
 
-### 5. Access the API
-
-The backend API is available on the forwarded port labeled `Open Plate API` on port `3000`.
-
-### 6. Stop the application
-
-Press `Ctrl+C` in the terminal running `npm run codespace` to stop the backend and frontend processes cleanly.
-
-### 7. Run tests and production builds
-
-```bash
-npm test
-npm run build
-npm run frontend:build
+```text
+Building backend...
+Starting backend on port 3000...
+Backend is healthy at http://127.0.0.1:3000/health
+Starting frontend...
 ```
 
-GitHub Codespaces requires GitHub access and may consume account usage or incur charges depending on your plan and quota. This environment is intended for development and testing, not permanent production hosting.
+### 4. Open the app
+
+1. Open the **Ports** tab in VS Code.
+2. Find port `5173`.
+3. Open its forwarded address in your browser (a popup may also offer this).
+
+The backend's forwarded address on port `3000` can be used for API access and health checks.
+
+### 5. Stop the application
+
+Press `Ctrl+C` in the terminal running `npm run codespace`. The script stops its child processes when it exits.
+
+### Notes
+
+- Creating a Codespace does not start the app automatically. Run `npm run codespace` after it opens.
+- Changes to `.devcontainer/devcontainer.json` only take effect when a Codespace is created or rebuilt. Existing Codespaces keep their old image until rebuilt.
+
+---
+
+## API Reference
+
+The backend exposes a versioned REST API under `/api/v1`.
+
+### Health Check
+
+```http
+GET /health
+```
+
+Checks whether the backend is responding.
+
+```bash
+curl http://localhost:3000/health
+```
+
+In Codespaces, use the forwarded port URL when accessing the backend from outside the container.
+
+### Generate a Naming Record
+
+```http
+POST /api/v1/plate
+```
+
+Creates a naming record and returns the generated filename and a record identifier.
+
+The request body must follow the schema implemented by the API. See `src/router.ts`, `src/plateService.ts` and `Blueprint.txt` for the exact fields and validation rules. Illustrative request shape:
+
+```json
+{
+  "filename": "google chrome passwords.csv"
+}
+```
+
+A successful response includes the generated filename and a unique identifier for retrieving the record.
+
+### Retrieve a Naming Record
+
+```http
+GET /api/v1/plate/:id
+```
+
+```bash
+curl http://localhost:3000/api/v1/plate/YOUR_RECORD_ID
+```
+
+Replace `YOUR_RECORD_ID` with the identifier returned by the create endpoint.
+
+### API Documentation
+
+If Swagger UI is enabled in the running backend, it is available at:
+
+```text
+http://localhost:3000/docs
+```
+
+Check the backend implementation if the route differs in your version.
+
+---
+
+## Naming Convention
+
+Open Plate separates a filename into meaningful components. The project specification describes the general format as:
+
+```text
+<platform>_<place>_<persona>_<purpose>[_extras...]_<language>_<date>.<ext>
+```
+
+The components are the platform, place, persona, purpose, optional extras, language, date and file extension.
+
+Example from the project specification:
+
+```text
+google chrome passwords.csv
+    ↓
+dapa_gogl_chrm_pswd_usen_6811.csv
+```
+
+The exact transformation rules, abbreviations, fallback behavior and date encoding are defined by the implementation and `Blueprint.txt`. Use the naming logic and its tests as the authoritative reference.
+
+---
+
+## Configuration
+
+### Backend
+
+Key files:
+
+- `src/index.ts` — backend entry point.
+- `src/router.ts` — API routes.
+- `src/db.ts` — database setup.
+- `src/plateService.ts` — naming and persistence logic.
+- `tsconfig.json` — TypeScript compiler configuration.
+
+The backend listens on the port in the `PORT` environment variable. The Codespaces startup script sets it to `3000`.
+
+### Frontend
+
+Key files:
+
+- `frontend/vite.config.ts` — Vite dev server and API proxy.
+- `frontend/src/services/api.ts` — frontend API client.
+- `frontend/.env.example` — example frontend environment configuration.
+
+The frontend dev server uses port `5173`. To use a custom API base URL, check `frontend/.env.example` for the supported variable.
+
+Do not put credentials or secrets in frontend environment variables. Anything exposed to the browser is public.
+
+### Node.js Version
+
+`.nvmrc` pins the major version:
+
+```text
+22
+```
+
+`.devcontainer/devcontainer.json` uses a matching Node 22 image. If you change the Node version, verify compatibility with native dependencies, especially `better-sqlite3`, and update both files together.
+
+### Database
+
+- **Local development:** SQLite is the default. Set `DB_PATH` to choose another local file, for example `DB_PATH=openplate.db`. The backend never connects to PostgreSQL unless `OPENPLATE_DATABASE_URL` is explicitly set.
+- **Tests:** SQLite always uses an in-memory database (`:memory:`). Tests ignore `DB_PATH` and PostgreSQL configuration.
+- **Production:** set `OPENPLATE_DATABASE_URL` server-side to an PostgreSQL connection URL. Set `NODE_ENV=production` to require this configuration; the backend will fail startup rather than silently fall back to SQLite.
+- Optional PostgreSQL settings are `OPENPLATE_DATABASE_SSL=require` and `OPENPLATE_DATABASE_POOL_MAX=<positive integer>`.
+
+### Email OTP Registration
+
+The existing server-side email OTP flow uses `src/auth/emailProvider.ts` and requires:
+
+- `EMAIL_FROM`: a sender address or sender identity accepted by the configured provider.
+- `RESEND_API_KEY`: a Resend server API key.
+
+Before live delivery works, verify the sender domain/address in Resend and use the verified identity for `EMAIL_FROM`. Resend credentials and sender configuration are server-side only. Never place them in `VITE_*` variables or frontend code.
+
+Example placeholders:
+
+```dotenv
+EMAIL_FROM=no-reply@your-domain.example
+RESEND_API_KEY=re_<your-resend-api-key>
+```
+
+The `GET /api/v1/auth/config` response reports `emailOtpEnabled: true` only when the server has an `EMAIL_FROM` and a provider configuration. When missing, registration returns the existing `EMAIL_NOT_CONFIGURED` setup state. Tests use a mocked in-process email sender and never call Resend.

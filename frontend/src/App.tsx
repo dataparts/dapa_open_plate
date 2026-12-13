@@ -1,44 +1,263 @@
-import React, { useState } from "react";
-import { Sidebar } from "./components/Sidebar";
+import React, { useState, useEffect } from "react";
+import { Sidebar, NavItem } from "./components/Sidebar";
 import { Header } from "./components/Header";
 import { FilenameForm } from "./components/FilenameForm";
+import { StructuredInputForm } from "./components/StructuredInputForm";
 import { ResultCard } from "./components/ResultCard";
 import { FileUploader } from "./components/FileUploader";
+import { DecodingInterface } from "./components/DecodingInterface";
+import { ValidationInterface } from "./components/ValidationInterface";
+import { HistoryView } from "./components/HistoryView";
+import { TransformationFlowGraphic } from "./components/TransformationFlowGraphic";
+import { OverviewView } from "./components/OverviewView";
+import { RecentFilesPanel } from "./components/RecentFilesPanel";
+import { SettingsView } from "./components/SettingsView";
 import { DocsModal } from "./components/DocsModal";
-import { createPlate, ApiError } from "./services/api";
-import { SessionPlateRecord, SelectedFileItem } from "./types/plate";
-import { Play, CheckCheck, AlertCircle } from "lucide-react";
+import { AuthModal } from "./components/AuthModal";
+import { AccountDashboardModal } from "./components/AccountDashboardModal";
+import {
+  createPlate,
+  generateLocalPlate,
+  getCurrentUser,
+  addCloudHistoryRecord,
+  getCloudHistory,
+  deleteCloudHistoryRecord,
+  clearCloudHistory,
+  exportCloudHistory,
+  ApiError,
+} from "./services/api";
+import { loadLocalHistory, saveLocalHistory, clearLocalHistory } from "./services/localHistory";
+import { SessionPlateRecord, SelectedFileItem, UserProfile, CloudHistoryRecord } from "./types/plate";
+import { deriveSyncStatus, executeDeduplicatedSync, getStoredLastSyncTime } from "./services/syncManager";
+import { StructuredPlateInput } from "../../src/engine";
+import { Play, AlertCircle } from "lucide-react";
+
+type GenerationMode = "freeText" | "structured";
 
 export const App: React.FC = () => {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [recentRecords, setRecentRecords] = useState<SessionPlateRecord[]>([]);
+  // Mobile drawer state
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  // Desktop sidebar collapsed preference (persisted in localStorage)
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem("openplate_sidebar_collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleCollapse = () => {
+    setIsSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("openplate_sidebar_collapsed", String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  // Active workspace navigation (default: overview)
+  const [activeNav, setActiveNav] = useState<NavItem>("overview");
+  const [generationMode, setGenerationMode] = useState<GenerationMode>("freeText");
+  const [recentRecords, setRecentRecords] = useState<SessionPlateRecord[]>(() => loadLocalHistory());
   const [currentManualResult, setCurrentManualResult] = useState<SessionPlateRecord | null>(null);
   const [isManualLoading, setIsManualLoading] = useState(false);
   const [manualErrorMessage, setManualErrorMessage] = useState<string | null>(null);
   const [showDocs, setShowDocs] = useState(false);
 
-  // Selected files with individual state tracking
+  // Recent files right panel docking state (persisted)
+  const [isRecentPanelOpen, setIsRecentPanelOpen] = useState<boolean>(() => {
+    try {
+      const stored = window.localStorage.getItem("openplate_recent_panel_docked");
+      if (stored !== null) return stored === "true";
+      return typeof window !== "undefined" ? window.innerWidth >= 1280 : true;
+    } catch {
+      return true;
+    }
+  });
+
+  const handleToggleRecentPanel = () => {
+    setIsRecentPanelOpen((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("openplate_recent_panel_docked", String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
+  // Phase 4: Account & Auth State
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+
+  // Cloud history and sync state
+  const [cloudRecords, setCloudRecords] = useState<CloudHistoryRecord[]>([]);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [syncError, setSyncError] = useState<Error | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(() => getStoredLastSyncTime());
+
+  // Clean up any legacy dark theme preference (owner-approved clean light theme)
+  useEffect(() => {
+    try {
+      window.localStorage.removeItem("openplate_theme");
+      document.documentElement.removeAttribute("data-theme");
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Restore authenticated session on mount (Tasks 4.1 & 4.6)
+  useEffect(() => {
+    getCurrentUser()
+      .then((data) => {
+        if (data && data.user) {
+          setCurrentUser(data.user);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Fetch cloud history whenever authenticated user changes
+  useEffect(() => {
+    if (currentUser) {
+      getCloudHistory({ limit: 100 })
+        .then((res) => {
+          setCloudRecords(res.records || []);
+          setSyncError(null);
+        })
+        .catch((err) => {
+          setSyncError(err instanceof Error ? err : new Error(String(err)));
+        });
+    } else {
+      setCloudRecords([]);
+      setSyncError(null);
+    }
+  }, [currentUser]);
+
+  // Derived truthful sync status
+  const syncStatus = deriveSyncStatus({
+    user: currentUser,
+    localRecords: recentRecords,
+    cloudRecords,
+    isSyncing,
+    lastSyncedAt,
+    syncError,
+  });
+
+  const handleSync = async () => {
+    if (!currentUser || isSyncing) return;
+    setIsSyncing(true);
+    setSyncError(null);
+    try {
+      const res = await executeDeduplicatedSync(recentRecords, cloudRecords);
+      setCloudRecords(res.updatedCloudRecords);
+      setLastSyncedAt(res.syncedAt);
+    } catch (err: unknown) {
+      setSyncError(err instanceof Error ? err : new Error("Sync failed. Please retry."));
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleDeleteCloudRecord = async (id: string) => {
+    try {
+      await deleteCloudHistoryRecord(id);
+      setCloudRecords((prev) => prev.filter((r) => r.id !== id));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleClearCloudHistory = async () => {
+    try {
+      await clearCloudHistory();
+      setCloudRecords([]);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleExportCloud = async (format: "json" | "csv" = "json") => {
+    await exportCloudHistory(format);
+  };
+
+  const handleSignOut = () => {
+    setCurrentUser(null);
+    setCloudRecords([]);
+    setSyncError(null);
+  };
+
+  const handleUserUpdated = (updatedUser: UserProfile) => {
+    setCurrentUser(updatedUser);
+  };
+
+  // Sync recentRecords to localStorage whenever updated
+  const updateRecords = (updater: (prev: SessionPlateRecord[]) => SessionPlateRecord[]) => {
+    setRecentRecords((prev) => {
+      const next = updater(prev);
+      saveLocalHistory(next);
+      return next;
+    });
+  };
+
+  const handleClearHistory = () => {
+    clearLocalHistory();
+    setRecentRecords([]);
+  };
+
+  // Selected files for batch processing
   const [selectedFiles, setSelectedFiles] = useState<SelectedFileItem[]>([]);
   const [isProcessingAny, setIsProcessingAny] = useState(false);
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
 
   // ---------------------------------------------------------------------------
-  // Single Manual Filename Standardization
+  // Single Manual Filename Standardization (Free-Text)
   // ---------------------------------------------------------------------------
   const handleSubmitFilename = async (fileName: string) => {
     setIsManualLoading(true);
     setManualErrorMessage(null);
 
     try {
-      const response = await createPlate(fileName);
+      // Generate trace locally using the shared naming engine
+      const { trace } = generateLocalPlate(fileName);
+
+      let recordId: string = "";
+      let finalGeneratedName: string = trace.generatedName;
+
+      try {
+        const response = await createPlate(fileName);
+        recordId = response.id;
+        finalGeneratedName = response.generatedName;
+      } catch (apiErr) {
+        // Local-first fallback if backend unreachable
+        recordId = `local-${Date.now()}`;
+      }
+
       const newRecord: SessionPlateRecord = {
-        id: response.id,
+        id: recordId,
         rawName: fileName,
-        generatedName: response.generatedName,
+        generatedName: finalGeneratedName,
         createdAt: new Date().toISOString(),
+        trace,
       };
+
       setCurrentManualResult(newRecord);
-      setRecentRecords((prev) => [newRecord, ...prev.filter((r) => r.id !== newRecord.id)]);
+      updateRecords((prev) => [newRecord, ...prev.filter((r) => r.id !== newRecord.id)]);
+
+      // If user is authenticated, sync new plate to account cloud history
+      if (currentUser) {
+        addCloudHistoryRecord({
+          rawName: fileName,
+          standardizedName: finalGeneratedName,
+          isCanonical: true,
+        }).catch(() => {});
+      }
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         if (err.statusCode === 400) {
@@ -61,6 +280,49 @@ export const App: React.FC = () => {
   };
 
   // ---------------------------------------------------------------------------
+  // Structured Input Filename Standardization
+  // ---------------------------------------------------------------------------
+  const handleSubmitStructured = (structuredInput: StructuredPlateInput) => {
+    setIsManualLoading(true);
+    setManualErrorMessage(null);
+
+    try {
+      const { generatedName, trace } = generateLocalPlate(structuredInput);
+      const descriptorText =
+        `${structuredInput.category || ""} ${structuredInput.title || structuredInput.description || ""}`.trim();
+      const rawDescriptor = descriptorText + (structuredInput.extension ? `.${structuredInput.extension}` : "");
+
+      const newRecord: SessionPlateRecord = {
+        id: `struct-${Date.now()}`,
+        rawName: rawDescriptor || generatedName,
+        generatedName,
+        createdAt: new Date().toISOString(),
+        trace,
+      };
+
+      setCurrentManualResult(newRecord);
+      updateRecords((prev) => [newRecord, ...prev.filter((r) => r.id !== newRecord.id)]);
+
+      // If user is authenticated, sync new plate to account cloud history
+      if (currentUser) {
+        addCloudHistoryRecord({
+          rawName: rawDescriptor || generatedName,
+          standardizedName: generatedName,
+          isCanonical: true,
+        }).catch(() => {});
+      }
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setManualErrorMessage(err.message);
+      } else {
+        setManualErrorMessage("Failed to generate filename from structured input.");
+      }
+    } finally {
+      setIsManualLoading(false);
+    }
+  };
+
+  // ---------------------------------------------------------------------------
   // Adding Files via Selector or Drag & Drop
   // ---------------------------------------------------------------------------
   const handleAddFiles = (files: File[]) => {
@@ -74,7 +336,6 @@ export const App: React.FC = () => {
       const fileName = file.name;
       const fileSize = typeof file.size === "number" ? file.size : undefined;
 
-      // Check if file is already present
       const isDuplicate = selectedFiles.some(
         (item) => item.rawName === fileName && (fileSize === undefined || item.file?.size === fileSize)
       );
@@ -111,33 +372,51 @@ export const App: React.FC = () => {
   // Individual File Standardization
   // ---------------------------------------------------------------------------
   const processSingleFile = async (item: SelectedFileItem) => {
-    // Set status to processing
     setSelectedFiles((prev) =>
       prev.map((f) => (f.id === item.id ? { ...f, status: "processing", error: undefined } : f))
     );
 
     try {
-      const response = await createPlate(item.rawName);
+      const { trace } = generateLocalPlate(item.rawName);
+
+      let recordId: string = "";
+      let generatedName: string = trace.generatedName;
+
+      try {
+        const response = await createPlate(item.rawName);
+        recordId = response.id;
+        generatedName = response.generatedName;
+      } catch {
+        recordId = `local-${Date.now()}`;
+      }
 
       const newRecord: SessionPlateRecord = {
-        id: response.id,
+        id: recordId,
         rawName: item.rawName,
-        generatedName: response.generatedName,
+        generatedName,
         createdAt: new Date().toISOString(),
+        trace,
       };
 
-      // Add to session history
-      setRecentRecords((prev) => [newRecord, ...prev.filter((r) => r.id !== newRecord.id)]);
+      updateRecords((prev) => [newRecord, ...prev.filter((r) => r.id !== newRecord.id)]);
 
-      // Update file result item
+      if (currentUser) {
+        addCloudHistoryRecord({
+          rawName: item.rawName,
+          standardizedName: generatedName,
+          isCanonical: true,
+        }).catch(() => {});
+      }
+
       setSelectedFiles((prev) =>
         prev.map((f) =>
           f.id === item.id
             ? {
                 ...f,
                 status: "success",
-                generatedName: response.generatedName,
-                recordId: response.id,
+                generatedName,
+                recordId,
+                trace,
               }
             : f
         )
@@ -170,9 +449,6 @@ export const App: React.FC = () => {
     }
   };
 
-  // ---------------------------------------------------------------------------
-  // Optional Batch Process (Standardize All Unprocessed)
-  // ---------------------------------------------------------------------------
   const handleStandardizeRemaining = async () => {
     const uncompleted = selectedFiles.filter((f) => f.status === "ready" || f.status === "error");
     if (uncompleted.length === 0) return;
@@ -184,167 +460,439 @@ export const App: React.FC = () => {
     setIsProcessingAny(false);
   };
 
-  // ---------------------------------------------------------------------------
-  // Select from Session History
-  // ---------------------------------------------------------------------------
   const handleSelectRecord = (record: SessionPlateRecord) => {
     setCurrentManualResult(record);
     setManualErrorMessage(null);
+    setActiveNav("generate");
     if (window.innerWidth <= 768) {
-      setSidebarOpen(false);
+      setMobileDrawerOpen(false);
     }
   };
 
   const readyOrErrorCount = selectedFiles.filter((f) => f.status === "ready" || f.status === "error").length;
+  const showRecentPanel = activeNav === "generate" || activeNav === "decode" || activeNav === "validate";
 
   return (
-    <div className="app-container">
-      {/* Sidebar */}
+    <div className="app-shell">
+      {/* Modern Collapsible Sidebar */}
       <Sidebar
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        recentRecords={recentRecords}
-        onSelectRecord={handleSelectRecord}
+        isOpen={mobileDrawerOpen}
+        onClose={() => setMobileDrawerOpen(false)}
+        activeNav={activeNav}
+        onSelectNav={(nav) => setActiveNav(nav)}
+        recentCount={recentRecords.length}
+        user={currentUser}
+        syncStatusLabel={syncStatus.label}
+        onOpenAuth={() => setIsAuthModalOpen(true)}
+        onOpenAccount={() => setIsAccountModalOpen(true)}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={handleToggleCollapse}
       />
 
-      {/* Main Content Area */}
-      <div className="main-content">
-        <Header onToggleSidebar={() => setSidebarOpen((prev) => !prev)} onOpenDocs={() => setShowDocs(true)} />
+      {/* Main Viewport (Independent Scrolling Area) */}
+      <div className="main-viewport">
+        <Header
+          onToggleSidebar={() => setMobileDrawerOpen((prev) => !prev)}
+          onOpenDocs={() => setShowDocs(true)}
+          activeNav={activeNav}
+          isRecentPanelOpen={isRecentPanelOpen}
+          onToggleRecentPanel={handleToggleRecentPanel}
+          recentCount={recentRecords.length}
+        />
 
-        <main className="workspace-area">
-          {/* Filename Input Form */}
-          <FilenameForm
-            onSubmit={handleSubmitFilename}
-            isLoading={isManualLoading}
-            errorMessage={manualErrorMessage}
-            onClearError={() => setManualErrorMessage(null)}
-          />
+        <div className="workspace-content" key={activeNav}>
+          <main className="workspace-area">
+            {/* ================================================================
+                VIEW: OVERVIEW (Default)
+               ================================================================ */}
+            {activeNav === "overview" && (
+              <OverviewView
+                onNavigate={(dest) => setActiveNav(dest)}
+                onOpenDocs={() => setShowDocs(true)}
+              />
+            )}
 
-          {/* File Selection & Drag-and-Drop Area */}
-          <FileUploader onAddFiles={handleAddFiles} disabled={isProcessingAny} />
+            {/* ================================================================
+                VIEW: GENERATION (Standardizer)
+               ================================================================ */}
+            {activeNav === "generate" && (
+              <div style={{ width: "100%", maxWidth: "1024px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "24px" }}>
+                {/* Generation Page Header */}
+                <div>
+                  <h1
+                    style={{
+                      fontSize: "30px",
+                      fontWeight: 800,
+                      color: "var(--brand-navy)",
+                      letterSpacing: "-0.025em",
+                      lineHeight: 1.15,
+                    }}
+                  >
+                    Generate <span className="gradient-phrase">standardized filenames</span>
+                  </h1>
+                  <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginTop: "4px" }}>
+                    Turn any file name into the OpenPlate format:{" "}
+                    <code style={{ fontFamily: "var(--font-mono)", color: "var(--text-primary)", fontWeight: 600 }}>
+                      category_title_LANG_YYYY_MM_DD.ext
+                    </code>
+                  </p>
+                </div>
 
-          {/* Duplicate warning notification */}
-          {duplicateWarning && (
-            <div
-              style={{
-                width: "100%",
-                maxWidth: "760px",
-                marginTop: "12px",
-                padding: "10px 14px",
-                backgroundColor: "var(--status-warning-bg)",
-                border: "1px solid var(--status-warning-border)",
-                borderRadius: "var(--radius-sm)",
-                color: "var(--status-warning-text)",
-                fontSize: "12.5px",
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-              }}
-            >
-              <AlertCircle size={14} style={{ flexShrink: 0 }} />
-              <span>{duplicateWarning}</span>
-            </div>
-          )}
+                {/* 1. File Drop Zone (Before filename text entry) */}
+                <div style={{ width: "100%" }}>
+                  <FileUploader
+                    onAddFiles={handleAddFiles}
+                    disabled={isProcessingAny}
+                    selectedCount={selectedFiles.length}
+                  />
 
-          {/* Multiple Selected Files Header / Bulk Action Bar */}
-          {selectedFiles.length > 0 && (
-            <div
-              style={{
-                width: "100%",
-                maxWidth: "760px",
-                marginTop: "24px",
-                padding: "12px 18px",
-                backgroundColor: "rgba(255, 255, 255, 0.8)",
-                border: "1px solid var(--border-default)",
-                borderRadius: "var(--radius-md)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "12px",
-                boxShadow: "var(--shadow-sm)",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <span style={{ fontSize: "13.5px", fontWeight: 600, color: "var(--text-primary)" }}>
-                  Selected Files ({selectedFiles.length})
-                </span>
-                <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
-                  Each file has its own independent standardized name &amp; download copy
-                </span>
-              </div>
+                  {/* Duplicate warning notification */}
+                  {duplicateWarning && (
+                    <div
+                      style={{
+                        width: "100%",
+                        marginTop: "12px",
+                        padding: "10px 14px",
+                        backgroundColor: "var(--status-warning-bg)",
+                        border: "1px solid var(--status-warning-border)",
+                        borderRadius: "var(--radius-sm)",
+                        color: "var(--status-warning-text)",
+                        fontSize: "12.5px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                      }}
+                    >
+                      <AlertCircle size={14} style={{ flexShrink: 0 }} />
+                      <span>{duplicateWarning}</span>
+                    </div>
+                  )}
 
-              {readyOrErrorCount > 1 && (
-                <button
-                  onClick={handleStandardizeRemaining}
-                  disabled={isProcessingAny}
+                  {/* Multiple Selected Files Header / Bulk Action Bar */}
+                  {selectedFiles.length > 0 && (
+                    <div
+                      style={{
+                        width: "100%",
+                        marginTop: "16px",
+                        padding: "14px 18px",
+                        backgroundColor: "rgba(255, 255, 255, 0.8)",
+                        border: "1px solid var(--border-default)",
+                        borderRadius: "var(--radius-card)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "12px",
+                        boxShadow: "var(--shadow-soft)",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span style={{ fontSize: "14px", fontWeight: 700, color: "var(--text-primary)" }}>
+                          Selected Files ({selectedFiles.length})
+                        </span>
+                        <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
+                          Individual standardized output &amp; download
+                        </span>
+                      </div>
+
+                      {readyOrErrorCount > 1 && (
+                        <button
+                          onClick={handleStandardizeRemaining}
+                          disabled={isProcessingAny}
+                          style={{
+                            padding: "8px 16px",
+                            backgroundColor: isProcessingAny ? "var(--text-muted)" : "var(--accent-teal)",
+                            color: "#FFFFFF",
+                            borderRadius: "var(--radius-control)",
+                            fontSize: "13px",
+                            fontWeight: 600,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            cursor: isProcessingAny ? "not-allowed" : "pointer",
+                            boxShadow: "0 2px 8px rgba(13, 148, 136, 0.3)",
+                            minHeight: "40px",
+                          }}
+                        >
+                          <Play size={13} fill="#FFFFFF" />
+                          <span>Standardize All Pending ({readyOrErrorCount})</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Individual Selected File Results */}
+                  {selectedFiles.length > 0 && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "14px", marginTop: "14px" }}>
+                      {selectedFiles.map((item) => (
+                        <ResultCard
+                          key={item.id}
+                          id={item.recordId}
+                          rawName={item.rawName}
+                          generatedName={item.generatedName}
+                          file={item.file}
+                          status={item.status}
+                          error={item.error}
+                          trace={item.trace}
+                          onClear={() => handleRemoveFile(item.id)}
+                          onProcess={() => processSingleFile(item)}
+                          onRetry={() => processSingleFile(item)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* 2. Mode Switch: Sliding Thumb with Tablist Semantics */}
+                <div>
+                  <div
+                    role="tablist"
+                    aria-label="Input mode selector"
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                        setGenerationMode("structured");
+                      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                        setGenerationMode("freeText");
+                      }
+                    }}
+                    style={{
+                      position: "relative",
+                      display: "inline-flex",
+                      backgroundColor: "rgba(15, 23, 42, 0.06)",
+                      padding: "4px",
+                      borderRadius: "var(--radius-pill)",
+                      border: "1px solid var(--border-subtle)",
+                    }}
+                  >
+                    {/* Sliding Thumb (220ms smooth ease) */}
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: "4px",
+                        bottom: "4px",
+                        left: "4px",
+                        width: "calc(50% - 4px)",
+                        transform: generationMode === "structured" ? "translateX(100%)" : "translateX(0)",
+                        transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+                        backgroundColor: "#FFFFFF",
+                        borderRadius: "var(--radius-pill)",
+                        boxShadow: "0 2px 8px rgba(15, 42, 61, 0.12)",
+                        zIndex: 0,
+                      }}
+                    />
+
+                    <button
+                      type="button"
+                      role="tab"
+                      id="tab-free-text"
+                      aria-selected={generationMode === "freeText"}
+                      aria-controls="panel-free-text"
+                      tabIndex={generationMode === "freeText" ? 0 : -1}
+                      onClick={() => setGenerationMode("freeText")}
+                      style={{
+                        position: "relative",
+                        zIndex: 1,
+                        padding: "8px 22px",
+                        borderRadius: "var(--radius-pill)",
+                        fontSize: "13.5px",
+                        fontWeight: generationMode === "freeText" ? 700 : 500,
+                        color: generationMode === "freeText" ? "var(--text-primary)" : "var(--text-secondary)",
+                        cursor: "pointer",
+                        transition: "color 150ms ease",
+                        minHeight: "40px",
+                        border: "none",
+                        backgroundColor: "transparent",
+                      }}
+                    >
+                      Free-Text Input
+                    </button>
+
+                    <button
+                      type="button"
+                      role="tab"
+                      id="tab-structured"
+                      aria-selected={generationMode === "structured"}
+                      aria-controls="panel-structured"
+                      tabIndex={generationMode === "structured" ? 0 : -1}
+                      onClick={() => setGenerationMode("structured")}
+                      style={{
+                        position: "relative",
+                        zIndex: 1,
+                        padding: "8px 22px",
+                        borderRadius: "var(--radius-pill)",
+                        fontSize: "13.5px",
+                        fontWeight: generationMode === "structured" ? 700 : 500,
+                        color: generationMode === "structured" ? "var(--text-primary)" : "var(--text-secondary)",
+                        cursor: "pointer",
+                        transition: "color 150ms ease",
+                        minHeight: "40px",
+                        border: "none",
+                        backgroundColor: "transparent",
+                      }}
+                    >
+                      Structured Input
+                    </button>
+                  </div>
+                </div>
+
+                {/* 3. Input Cards: Both rendered with state preserved, cross-faded via CSS */}
+                <div
+                  role="tabpanel"
+                  id="panel-free-text"
+                  aria-labelledby="tab-free-text"
                   style={{
-                    padding: "6px 14px",
-                    backgroundColor: isProcessingAny ? "var(--text-muted)" : "var(--bg-button)",
-                    color: "#FFFFFF",
-                    borderRadius: "var(--radius-sm)",
-                    fontSize: "12.5px",
-                    fontWeight: 600,
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    cursor: isProcessingAny ? "not-allowed" : "pointer",
-                    boxShadow: "var(--shadow-sm)",
+                    display: generationMode === "freeText" ? "block" : "none",
+                    animation: generationMode === "freeText" ? "pageFadeRise 220ms cubic-bezier(0.22, 1, 0.36, 1)" : "none",
                   }}
                 >
-                  <Play size={12} fill="#FFFFFF" />
-                  <span>Standardize All Pending ({readyOrErrorCount})</span>
-                </button>
-              )}
-            </div>
-          )}
+                  <FilenameForm
+                    onSubmit={handleSubmitFilename}
+                    isLoading={isManualLoading}
+                    errorMessage={manualErrorMessage}
+                    onClearError={() => setManualErrorMessage(null)}
+                  />
+                </div>
 
-          {/* Individual Selected File Results */}
-          {selectedFiles.map((item) => (
-            <ResultCard
-              key={item.id}
-              id={item.recordId}
-              rawName={item.rawName}
-              generatedName={item.generatedName}
-              file={item.file}
-              status={item.status}
-              error={item.error}
-              onClear={() => handleRemoveFile(item.id)}
-              onProcess={() => processSingleFile(item)}
-              onRetry={() => processSingleFile(item)}
-            />
-          ))}
+                <div
+                  role="tabpanel"
+                  id="panel-structured"
+                  aria-labelledby="tab-structured"
+                  style={{
+                    display: generationMode === "structured" ? "block" : "none",
+                    animation: generationMode === "structured" ? "pageFadeRise 220ms cubic-bezier(0.22, 1, 0.36, 1)" : "none",
+                  }}
+                >
+                  <StructuredInputForm
+                    onSubmit={handleSubmitStructured}
+                    isLoading={isManualLoading}
+                  />
+                </div>
 
-          {/* Manual Input Single Result */}
-          {currentManualResult && (
-            <div style={{ width: "100%", maxWidth: "760px" }}>
-              <div
-                style={{
-                  marginTop: "24px",
-                  marginBottom: "4px",
-                  fontSize: "12.5px",
-                  fontWeight: 600,
-                  color: "var(--text-secondary)",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                }}
-              >
-                <CheckCheck size={14} color="var(--accent-teal)" />
-                <span>Single Filename Result</span>
+                {/* 4. Result Card with Compact Collapsible Pipeline */}
+                {currentManualResult && (
+                  <div style={{ width: "100%", animation: "pageFadeRise 220ms cubic-bezier(0.22, 1, 0.36, 1)" }}>
+                    <ResultCard
+                      id={currentManualResult.id}
+                      rawName={currentManualResult.rawName}
+                      generatedName={currentManualResult.generatedName}
+                      trace={currentManualResult.trace}
+                      onClear={() => setCurrentManualResult(null)}
+                    />
+                  </div>
+                )}
+
+                {/* If no result yet, display informative compact pipeline labeled "Example" */}
+                {!currentManualResult && selectedFiles.length === 0 && (
+                  <div style={{ width: "100%" }}>
+                    <TransformationFlowGraphic
+                      isExample={true}
+                      collapsible={true}
+                      defaultOpen={false}
+                    />
+                  </div>
+                )}
               </div>
-              <ResultCard
-                id={currentManualResult.id}
-                rawName={currentManualResult.rawName}
-                generatedName={currentManualResult.generatedName}
-                onClear={() => setCurrentManualResult(null)}
-              />
+            )}
+
+          {/* ================================================================
+              VIEW: DECODER
+             ================================================================ */}
+          {activeNav === "decode" && (
+            <div style={{ width: "100%", maxWidth: "840px", margin: "0 auto" }}>
+              <DecodingInterface />
             </div>
           )}
-        </main>
+
+          {/* ================================================================
+              VIEW: VALIDATOR
+             ================================================================ */}
+          {activeNav === "validate" && (
+            <div style={{ width: "100%", maxWidth: "840px", margin: "0 auto" }}>
+              <ValidationInterface />
+            </div>
+          )}
+
+          {/* ================================================================
+              VIEW: HISTORY
+             ================================================================ */}
+          {activeNav === "history" && (
+            <HistoryView
+              records={recentRecords}
+              cloudRecords={cloudRecords}
+              onSelectRecord={handleSelectRecord}
+              onClearHistory={handleClearHistory}
+              user={currentUser}
+              onOpenAuth={() => setIsAuthModalOpen(true)}
+              onOpenAccount={() => setIsAccountModalOpen(true)}
+              onSync={handleSync}
+              isSyncing={isSyncing}
+              syncStatus={syncStatus}
+              onDeleteCloudRecord={handleDeleteCloudRecord}
+              onClearCloudHistory={handleClearCloudHistory}
+              onExportCloud={handleExportCloud}
+            />
+          )}
+
+          {/* ================================================================
+              VIEW: SETTINGS
+             ================================================================ */}
+          {activeNav === "settings" && (
+            <SettingsView
+              isSidebarCollapsed={isSidebarCollapsed}
+              onToggleSidebarCollapse={handleToggleCollapse}
+              isRecentPanelOpen={isRecentPanelOpen}
+              onToggleRecentPanel={handleToggleRecentPanel}
+              records={recentRecords}
+              onClearHistory={handleClearHistory}
+              user={currentUser}
+              syncStatus={syncStatus}
+            />
+          )}
+
+          </main>
+        </div>
       </div>
+
+      {/* Right Recent-Files Panel (Docked at >=1280px or drawer with scrim below) */}
+      {showRecentPanel && (
+        <RecentFilesPanel
+          isOpen={isRecentPanelOpen}
+          onClose={() => setIsRecentPanelOpen(false)}
+          recentRecords={recentRecords}
+          onSelectRecord={handleSelectRecord}
+          onClearHistory={handleClearHistory}
+        />
+      )}
 
       {/* Documentation Modal */}
       {showDocs && <DocsModal onClose={() => setShowDocs(false)} />}
+
+      {/* Authentication Modal */}
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        onSuccess={(loggedInUser) => {
+          setCurrentUser(loggedInUser);
+        }}
+      />
+
+      {/* Account Dashboard & History Sync Modal */}
+      {currentUser && (
+        <AccountDashboardModal
+          isOpen={isAccountModalOpen}
+          onClose={() => setIsAccountModalOpen(false)}
+          currentUser={currentUser}
+          localRecords={recentRecords}
+          cloudRecords={cloudRecords}
+          syncStatus={syncStatus}
+          onSignOut={handleSignOut}
+          onUserUpdated={handleUserUpdated}
+          onSync={handleSync}
+          isSyncing={isSyncing}
+          onOpenHistory={() => setActiveNav("history")}
+          onOpenDocs={() => setShowDocs(true)}
+          onExport={handleExportCloud}
+        />
+      )}
     </div>
   );
 };

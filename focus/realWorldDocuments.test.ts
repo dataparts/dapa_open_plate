@@ -4,7 +4,7 @@ import { parseFileName } from "../src/nameParser";
 import { generateDateCode, generatePlateName } from "../src/plateService";
 import { getPlate, clearPlates } from "../src/db";
 
-// Canonical fixed date (October 20, 2026 -> date code "201026")
+// Canonical fixed date (October 20, 2026 -> date code "2026_10_20")
 const FIXED_DATE = new Date(2026, 9, 20);
 
 interface RealWorldTestCase {
@@ -20,36 +20,36 @@ const realWorldCases: RealWorldTestCase[] = [
         name: "Train ticket",
         rawFileName: "train_ticket.pdf",
         expectedExtension: "pdf",
-        expectedBasePrefix: "trn_tckt_usen_",
-        expectedDeterministicPlate: "trn_tckt_usen_201026.pdf",
+        expectedBasePrefix: "ticket_train_ENG_",
+        expectedDeterministicPlate: "ticket_train_ENG_2026_10_20.pdf",
     },
     {
         name: "Bus ticket",
         rawFileName: "bus_ticket.pdf",
         expectedExtension: "pdf",
-        expectedBasePrefix: "bus_tckt_usen_",
-        expectedDeterministicPlate: "bus_tckt_usen_201026.pdf",
+        expectedBasePrefix: "ticket_bus_ENG_",
+        expectedDeterministicPlate: "ticket_bus_ENG_2026_10_20.pdf",
     },
     {
         name: "Flight ticket",
         rawFileName: "flight_ticket.pdf",
         expectedExtension: "pdf",
-        expectedBasePrefix: "flgh_tckt_usen_",
-        expectedDeterministicPlate: "flgh_tckt_usen_201026.pdf",
+        expectedBasePrefix: "ticket_flight_ENG_",
+        expectedDeterministicPlate: "ticket_flight_ENG_2026_10_20.pdf",
     },
     {
         name: "Bank documents",
         rawFileName: "bank_statement.pdf",
         expectedExtension: "pdf",
-        expectedBasePrefix: "bank_sttm_usen_",
-        expectedDeterministicPlate: "bank_sttm_usen_201026.pdf",
+        expectedBasePrefix: "report_bank_ENG_",
+        expectedDeterministicPlate: "report_bank_ENG_2026_10_20.pdf",
     },
     {
         name: "Cinema ticket",
         rawFileName: "cinema_ticket.png",
         expectedExtension: "png",
-        expectedBasePrefix: "cnm_tckt_usen_",
-        expectedDeterministicPlate: "cnm_tckt_usen_201026.png",
+        expectedBasePrefix: "ticket_cinema_ENG_",
+        expectedDeterministicPlate: "ticket_cinema_ENG_2026_10_20.png",
     },
 ];
 
@@ -127,11 +127,11 @@ describe("Open Plate Real-World Document Naming and Persistence Tests", () => {
         );
     });
 
-    describe("NAKF Fallback Handling for Extensionless Input", () => {
-        test("preserves NAKF fallback for extensionless real-world ticket", async () => {
+    describe("nakf Fallback Handling for Extensionless Input", () => {
+        test("preserves nakf fallback for extensionless real-world ticket", async () => {
             const rawFileName = "train_ticket";
             const expectedDateCode = generateDateCode();
-            const expectedGeneratedName = `trn_tckt_usen_${expectedDateCode}.NAKF`;
+            const expectedGeneratedName = `ticket_train_ENG_${expectedDateCode}.nakf`;
 
             const postResponse = await request(app)
                 .post("/api/v1/plate")
@@ -141,7 +141,7 @@ describe("Open Plate Real-World Document Naming and Persistence Tests", () => {
             const { id, generatedName } = postResponse.body;
 
             expect(generatedName).toBe(expectedGeneratedName);
-            expect(generatedName.endsWith(".NAKF")).toBe(true);
+            expect(generatedName.endsWith(".nakf")).toBe(true);
             expect(generatedName).not.toContain("__");
 
             const getResponse = await request(app).get(`/api/v1/plate/${id}`);

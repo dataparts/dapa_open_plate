@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenPlate Extension — QA Test Page</title>
+  <style>
+    :root {
+      --teal: #0d9488;
+      --teal-light: #ccfbf1;
+      --navy: #0f172a;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --pass: #16a34a;
+      --fail: #dc2626;
+      --warn: #d97706;
+      --mono: 'Courier New', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; color: var(--navy); margin-bottom: .25rem; }
+    .subtitle { color: var(--muted); font-size: .9rem; margin-bottom: 2rem; }
+    h2 { font-size: 1rem; font-weight: 600; color: var(--navy); margin: 1.5rem 0 .5rem; padding-bottom: .25rem; border-bottom: 2px solid var(--teal); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: .75rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .card-left { flex: 1; }
+    .scenario-label {
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: .2rem;
+    }
+    .filename { font-family: var(--mono); font-size: .9rem; color: var(--navy); font-weight: 600; }
+    .expect { font-size: .82rem; color: var(--muted); margin-top: .25rem; }
+    .expect strong { color: var(--teal); }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: .5rem 1rem;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity .15s;
+    }
+    button:hover { opacity: .85; }
+    .btn-primary { background: var(--teal); color: white; }
+    .btn-secondary { background: var(--navy); color: white; }
+    .btn-batch { background: #7c3aed; color: white; }
+    .btn-blob { background: #0284c7; color: white; }
+    .btn-cross { background: #d97706; color: white; }
+    .status-badge {
+      display: inline-block;
+      padding: .15rem .5rem;
+      border-radius: 999px;
+      font-size: .7rem;
+      font-weight: 700;
+      margin-left: .5rem;
+    }
+    .badge-prompt { background: #dcfce7; color: #15803d; }
+    .badge-skip   { background: #fef9c3; color: #854d0e; }
+    .badge-auto   { background: #dbeafe; color: #1d4ed8; }
+    .log {
+      background: #0f172a;
+      color: #94a3b8;
+      font-family: var(--mono);
+      font-size: .78rem;
+      padding: .75rem 1rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+    .log-entry { margin: .1rem 0; }
+    .log-entry.ok   { color: #4ade80; }
+    .log-entry.warn { color: #fbbf24; }
+    .log-entry.err  { color: #f87171; }
+    .info-box {
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 8px;
+      padding: .75rem 1rem;
+      font-size: .85rem;
+      color: #0f766e;
+      margin-bottom: 1.5rem;
+    }
+    .info-box code { background: #ccfbf1; padding: .1rem .3rem; border-radius: 4px; font-family: var(--mono); font-size: .82rem; }
+    #batchResult { font-size: .82rem; color: var(--muted); margin-top: .5rem; }
+  </style>
+</head>
+<body>
+
+<h1>OpenPlate Extension — QA Test Page</h1>
+<p class="subtitle">Dev-only. Load the extension unpacked, then click each button and observe the popup.</p>
+
+<div class="info-box">
+  <strong>Setup:</strong>
+  <ol style="margin:.5rem 0 0 1.25rem;line-height:1.8">
+    <li>Build: <code>npm run extension:build</code></li>
+    <li>Open <code>chrome://extensions</code> → Enable Developer mode → Load unpacked → select <code>extension/dist/</code></li>
+    <li>Start this server: <code>npm run extension:qa</code></li>
+    <li>Open <code>http://127.0.0.1:7331</code> in Chrome</li>
+    <li>Click each button below and observe what the OpenPlate popup shows</li>
+  </ol>
+</div>
+
+<h2>Section 1 — Rename Prompt (Mode = Ask)</h2>
+<p class="expect" style="margin-bottom:.75rem">Set extension mode to <strong>Ask</strong>. Each button should trigger the rename prompt popup.</p>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 1 · Standard PDF</div>
+    <div class="filename">invoice_october.pdf</div>
+    <div class="expect">Expected: <strong>Rename prompt</strong> <span class="status-badge badge-prompt">PROMPT</span> — suggested name contains <code>invoice_october_ENG_YYYY_MM_DD.pdf</code></div>
+  </div>
+  <button class="btn-primary" onclick="dl('invoice_october.pdf')">Download</button>
+</div>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 2 · Filename with space</div>
+    <div class="filename">train ticket.pdf</div>
+    <div class="expect">Expected: <strong>Rename prompt</strong> <span class="status-badge badge-prompt">PROMPT</span> — space handled; name contains <code>train_ticket</code></div>
+  </div>
+  <button class="btn-primary" onclick="dl('train ticket.pdf')">Download</button>
+</div>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 3 · Screenshot-style name</div>
+    <div class="filename">Screenshot_2024-01-15.png</div>
+    <div class="expect">Expected: <strong>Rename prompt</strong> <span class="status-badge badge-prompt">PROMPT</span> — category <code>image</code></div>
+  </div>
+  <button class="btn-primary" onclick="dl('Screenshot_2024-01-15.png')">Download</button>
+</div>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 6 · Double extension</div>
+    <div class="filename">archive.tar.gz</div>
+    <div class="expect">Expected: <strong>Rename prompt</strong> <span class="status-badge badge-prompt">PROMPT</span> — extension preserved as <code>.gz</code></div>
+  </div>
+  <button class="btn-primary" onclick="dl('archive.tar.gz')">Download</button>
+</div>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 7 · Very long filename (220 chars)</div>
+    <div class="filename" style="word-break:break-all;font-size:.78rem">${'a_'.repeat(100).slice(0,200)}_long.pdf</div>
+    <div class="expect">Expected: <strong>Rename prompt</strong> <span class="status-badge badge-prompt">PROMPT</span> — no truncation errors</div>
+  </div>
+  <button class="btn-primary" id="btnLong">Download</button>
+</div>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 8 · Unicode filename</div>
+    <div class="filename">résumé_François.pdf</div>
+    <div class="expect">Expected: <strong>Rename prompt</strong> <span class="status-badge badge-prompt">PROMPT</span> — Unicode decoded correctly</div>
+  </div>
+  <button class="btn-primary" onclick="dl('résumé_François.pdf')">Download</button>
+</div>
+
+<h2>Section 2 — Skip Cases</h2>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 4 · Already-standard filename</div>
+    <div class="filename">document_acme_ENG_2026_11_25.pdf</div>
+    <div class="expect">Expected: <strong>Idle state</strong> shows "already standard" for ~60 s <span class="status-badge badge-skip">SKIP</span></div>
+  </div>
+  <button class="btn-secondary" onclick="dl('document_acme_ENG_2026_11_25.pdf')">Download</button>
+</div>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 5 · Executable file</div>
+    <div class="filename">setup.exe</div>
+    <div class="expect">Expected: <strong>Idle state</strong> shows "protected file type" for ~60 s <span class="status-badge badge-skip">SKIP</span></div>
+  </div>
+  <button class="btn-secondary" onclick="dl('setup.exe')">Download</button>
+</div>
+
+<h2>Section 3 — Batch Download</h2>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 9 · Batch (5 files, same domain)</div>
+    <div class="filename">batch_file_1.pdf … batch_file_5.pdf</div>
+    <div class="expect">Expected: First prompt shows <strong>"Apply to all 5 files"</strong> button <span class="status-badge badge-prompt">BATCH</span></div>
+    <div id="batchResult"></div>
+  </div>
+  <button class="btn-batch" onclick="triggerBatch()">Trigger 5-file Batch</button>
+</div>
+
+<h2>Section 4 — Blob Download</h2>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 10 · Blob URL download</div>
+    <div class="filename">blob_report.pdf (via createObjectURL)</div>
+    <div class="expect">Expected: <strong>Rename prompt</strong> <span class="status-badge badge-prompt">PROMPT</span> — blob downloads captured</div>
+  </div>
+  <button class="btn-blob" onclick="triggerBlob()">Download Blob</button>
+</div>
+
+<h2>Section 5 — Cross-Origin Download</h2>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 11 · Cross-origin (127.0.0.1:7332)</div>
+    <div class="filename">report_crossorigin.pdf</div>
+    <div class="expect">Expected: <strong>Rename prompt</strong> from a different origin label <span class="status-badge badge-prompt">PROMPT</span></div>
+  </div>
+  <a href="http://127.0.0.1:7332/download/report_crossorigin.pdf" download>
+    <button class="btn-cross">Download Cross-Origin</button>
+  </a>
+</div>
+
+<h2>Section 6 — Manual Scenarios (observe behaviour)</h2>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 12 · Incognito window</div>
+    <div class="expect">Expected: Incognito downloads are <strong>not intercepted</strong> (extension disabled in incognito by default; if enabled, check "allow in incognito" toggle)</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 13 · Popup closed mid-prompt (port-disconnect fallback)</div>
+    <div class="expect">1. Click Scenario 1 (invoice PDF) to get a prompt.<br>2. Close the popup immediately.<br>3. Wait at least 5 s.<br>Expected: download completes with <strong>original filename</strong> (port-disconnect ≥5 s fallback)</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 14 · Pause while editing</div>
+    <div class="expect">1. Click Scenario 1 to get a prompt.<br>2. Click "Customize" to open the edit grid — timer should pause.<br>3. Wait 25 s while edit grid is open.<br>4. Close edit grid — countdown resumes.<br>Expected: download is <strong>not silently cancelled</strong> during those 25 s</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 15 · Timeout → fallback action</div>
+    <div class="expect">1. Click Scenario 1 to get a prompt.<br>2. Do not interact. Wait for the full 90-second hard cap.<br>Expected: download completes — either with the suggested name (if fallback=rename) or original (if fallback=skip)</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 16 · Mode = Auto, High confidence</div>
+    <div class="expect">Set mode to <strong>Auto</strong>, then click Scenario 1.<br>Expected: download <strong>auto-renamed</strong> without popup (High confidence)</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-left">
+    <div class="scenario-label">Scenario 17 · Website handoff (Connect extension)</div>
+    <div class="expect">1. Sign in at <code>http://127.0.0.1:5173</code>.<br>2. Open Account modal → "Connect browser extension".<br>3. Click "Connect".<br>Expected: extension popup shows signed-in state with account chip</div>
+  </div>
+</div>
+
+<h2>Download Log</h2>
+<div class="log" id="log"><div class="log-entry">— ready —</div></div>
+
+<script>
+  const log = document.getElementById('log');
+  function logMsg(msg, cls = '') {
+    const el = document.createElement('div');
+    el.className = 'log-entry' + (cls ? ' ' + cls : '');
+    el.textContent = new Date().toLocaleTimeString() + '  ' + msg;
+    log.prepend(el);
+  }
+
+  function dl(filename) {
+    logMsg('Triggering download: ' + filename);
+    const a = document.createElement('a');
+    a.href = '/download/' + encodeURIComponent(filename);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    logMsg('→ download initiated — watch popup', 'ok');
+  }
+
+  // Long filename button
+  const longName = 'a_'.repeat(100).slice(0, 200) + '_long.pdf';
+  document.getElementById('btnLong').onclick = () => dl(longName);
+
+  function triggerBatch() {
+    const count = 5;
+    logMsg('Triggering batch of ' + count + ' downloads…');
+    document.getElementById('batchResult').textContent = 'Triggered ' + count + ' files. Watch for "Apply to all 5" in popup.';
+    for (let i = 1; i <= count; i++) {
+      setTimeout(() => {
+        dl('batch_file_' + i + '.pdf');
+      }, i * 150); // 150 ms apart — well within 2-second batch window
+    }
+    logMsg('Batch triggered — first prompt should show "Apply to all 5"', 'ok');
+  }
+
+  async function triggerBlob() {
+    logMsg('Fetching blob data…');
+    try {
+      const res = await fetch('/blob-data');
+      const blob = await res.blob();
+      const url  = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'blob_report.pdf';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      logMsg('→ blob download triggered — watch popup', 'ok');
+    } catch (err) {
+      logMsg('Blob fetch error: ' + err.message, 'err');
+    }
+  }
+</script>
+</body>
+</html>

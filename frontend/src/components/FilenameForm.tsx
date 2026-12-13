@@ -1,20 +1,21 @@
-import React, { useState, useRef } from "react";
-import { ArrowRight, Loader2, AlertCircle, Sparkles } from "lucide-react";
+import React, { useState, useRef, useEffect } from "react";
+import { ArrowRight, Loader2, AlertCircle } from "lucide-react";
 
 interface FilenameFormProps {
   onSubmit: (fileName: string) => Promise<void>;
   isLoading: boolean;
   errorMessage: string | null;
   onClearError: () => void;
+  // Optional controlled input state to preserve text across mode toggles
+  value?: string;
+  onValueChange?: (val: string) => void;
 }
 
 const EXAMPLE_FILENAMES = [
   "train_ticket.pdf",
-  "bus_ticket.pdf",
-  "flight_ticket.pdf",
-  "bank_statement.pdf",
-  "cinema_ticket.png",
-  "project_notes",
+  "invoice_acme.pdf",
+  "quarterly_report.pdf",
+  "audio_lecture.mp3",
   "google chrome passwords.csv",
 ];
 
@@ -23,24 +24,44 @@ export const FilenameForm: React.FC<FilenameFormProps> = ({
   isLoading,
   errorMessage,
   onClearError,
+  value,
+  onValueChange,
 }) => {
-  const [inputVal, setInputVal] = useState("");
+  const [internalVal, setInternalVal] = useState(value || "");
   const [validationError, setValidationError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (value !== undefined && value !== internalVal) {
+      setInternalVal(value);
+    }
+  }, [value]);
+
+  const currentVal = value !== undefined ? value : internalVal;
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newVal = e.target.value;
+    setInternalVal(newVal);
+    onValueChange?.(newVal);
+    if (validationError) {
+      setValidationError(null);
+    }
+    if (errorMessage) {
+      onClearError();
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (isLoading) return;
 
-    const trimmed = inputVal.trim();
+    const trimmed = currentVal.trim();
     if (!trimmed) {
       setValidationError("Please enter a filename to standardize.");
       inputRef.current?.focus();
       return;
     }
 
-    // Check for obviously invalid filename characters that filesystem APIs reject
     if (/[/\\?%*:|"<>]/g.test(trimmed)) {
       setValidationError("Filename contains invalid characters (/ \\ ? % * : | \" < >). Please remove them.");
       inputRef.current?.focus();
@@ -53,90 +74,37 @@ export const FilenameForm: React.FC<FilenameFormProps> = ({
   };
 
   const handleChipClick = (example: string) => {
-    setInputVal(example);
+    setInternalVal(example);
+    onValueChange?.(example);
     setValidationError(null);
     onClearError();
     inputRef.current?.focus();
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setInputVal(e.target.value);
-    if (validationError) {
-      setValidationError(null);
-    }
-    if (errorMessage) {
-      onClearError();
-    }
-  };
-
   const activeError = validationError || errorMessage;
 
   return (
-    <div style={{ width: "100%", maxWidth: "760px" }}>
-      {/* Workspace Headline */}
-      <div style={{ textAlign: "center", marginBottom: "28px" }}>
-        <div
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "6px",
-            padding: "4px 12px",
-            backgroundColor: "var(--accent-cyan-light)",
-            borderRadius: "16px",
-            color: "var(--accent-cyan)",
-            fontSize: "12px",
-            fontWeight: 600,
-            marginBottom: "12px",
-          }}
-        >
-          <Sparkles size={13} />
-          <span>Precision Universal Naming Standard</span>
-        </div>
-        <h1
-          style={{
-            fontSize: "30px",
-            fontWeight: 700,
-            color: "var(--text-primary)",
-            letterSpacing: "-0.025em",
-            marginBottom: "8px",
-          }}
-        >
-          Standardize File Names Deterministically
-        </h1>
-        <p
-          style={{
-            fontSize: "14.5px",
-            color: "var(--text-secondary)",
-            maxWidth: "520px",
-            margin: "0 auto",
-            lineHeight: "1.5",
-          }}
-        >
-          Generate standardized, collision-free names using place, persona, purpose, and DDMMYY date encoding.
-        </p>
-      </div>
-
-      {/* Main Input Form Card */}
+    <div style={{ width: "100%" }}>
+      {/* Input Form Card */}
       <form
         onSubmit={handleSubmit}
+        className="free-text-form"
         style={{
-          backgroundColor: "rgba(255, 255, 255, 0.9)",
-          backdropFilter: "var(--glass-backdrop)",
-          WebkitBackdropFilter: "var(--glass-backdrop)",
-          border: `1px solid ${activeError ? "var(--status-error-border)" : "var(--border-default)"}`,
-          borderRadius: "var(--radius-lg)",
-          padding: "8px 8px 8px 18px",
+          backgroundColor: "#FFFFFF",
+          border: `1.5px solid ${activeError ? "var(--status-error-border)" : "var(--border-default)"}`,
+          borderRadius: "var(--radius-panel)",
+          padding: "6px 8px",
           display: "flex",
           alignItems: "center",
-          gap: "12px",
-          boxShadow: activeError ? "0 0 0 3px rgba(239, 68, 68, 0.15)" : "var(--shadow-md)",
-          transition: "all 0.2s ease",
+          gap: "10px",
+          boxShadow: activeError ? "0 0 0 3px rgba(239, 68, 68, 0.15)" : "var(--shadow-soft)",
+          transition: "all var(--transition-fast)",
         }}
       >
         <input
           ref={inputRef}
           type="text"
-          value={inputVal}
+          value={currentVal}
           onChange={handleInputChange}
           placeholder="Enter a filename, e.g. bank_statement.pdf"
           disabled={isLoading}
@@ -145,67 +113,79 @@ export const FilenameForm: React.FC<FilenameFormProps> = ({
             backgroundColor: "transparent",
             border: "none",
             outline: "none",
-            fontSize: "15px",
+            fontSize: "16px",
             fontFamily: "var(--font-sans)",
             color: "var(--text-primary)",
+            minHeight: "42px",
+            padding: "0 12px",
+            width: "100%",
           }}
           aria-label="Filename to standardize"
+          aria-invalid={!!activeError}
+          aria-describedby={activeError ? "free-text-error" : undefined}
         />
 
         <button
           type="submit"
-          disabled={isLoading}
+          disabled={isLoading || !currentVal.trim()}
+          className="free-text-submit-btn"
           style={{
-            padding: "10px 18px",
-            backgroundColor: isLoading ? "var(--text-muted)" : "var(--bg-button)",
-            color: "#FFFFFF",
-            borderRadius: "var(--radius-md)",
-            fontWeight: 600,
-            fontSize: "13.5px",
             display: "inline-flex",
             alignItems: "center",
+            justifyContent: "center",
             gap: "8px",
-            cursor: isLoading ? "not-allowed" : "pointer",
-            boxShadow: "var(--shadow-sm)",
-            transition: "all 0.15s ease",
-            whiteSpace: "nowrap",
+            minHeight: "42px",
+            padding: "0 20px",
+            backgroundColor: "var(--accent-teal)",
+            color: "#FFFFFF",
+            borderRadius: "var(--radius-control)",
+            fontSize: "14px",
+            fontWeight: 600,
+            boxShadow: "0 2px 10px rgba(13, 148, 136, 0.3)",
+            cursor: isLoading || !currentVal.trim() ? "not-allowed" : "pointer",
+            opacity: isLoading || !currentVal.trim() ? 0.6 : 1,
+            transition: "all var(--transition-fast)",
+            flexShrink: 0,
           }}
           onMouseEnter={(e) => {
-            if (!isLoading) e.currentTarget.style.backgroundColor = "var(--bg-button-hover)";
+            if (!isLoading && currentVal.trim()) {
+              e.currentTarget.style.backgroundColor = "var(--accent-teal-bright)";
+            }
           }}
           onMouseLeave={(e) => {
-            if (!isLoading) e.currentTarget.style.backgroundColor = "var(--bg-button)";
+            e.currentTarget.style.backgroundColor = "var(--accent-teal)";
           }}
         >
           {isLoading ? (
             <>
-              <Loader2 size={16} className="animate-spin" />
+              <Loader2 size={18} className="spin-animate" />
               <span>Standardizing...</span>
             </>
           ) : (
             <>
               <span>Standardize filename</span>
-              <ArrowRight size={15} />
+              <ArrowRight size={18} />
             </>
           )}
         </button>
       </form>
 
-      {/* Error Message Display */}
+      {/* Error Message */}
       {activeError && (
         <div
+          id="free-text-error"
+          role="alert"
           style={{
             marginTop: "10px",
             padding: "10px 14px",
             backgroundColor: "var(--status-error-bg)",
             border: "1px solid var(--status-error-border)",
-            borderRadius: "var(--radius-sm)",
+            borderRadius: "var(--radius-control)",
             color: "var(--status-error-text)",
             fontSize: "13px",
             display: "flex",
             alignItems: "center",
             gap: "8px",
-            animation: "fadeIn 0.2s ease",
           }}
         >
           <AlertCircle size={15} style={{ flexShrink: 0 }} />
@@ -213,56 +193,73 @@ export const FilenameForm: React.FC<FilenameFormProps> = ({
         </div>
       )}
 
-      {/* Example Chips */}
+      {/* Try an Example Chips (One balanced wrapping row) */}
       <div
         style={{
           marginTop: "16px",
           display: "flex",
           alignItems: "center",
           flexWrap: "wrap",
-          gap: "6px",
-          justifyContent: "center",
+          gap: "8px",
         }}
       >
         <span
           style={{
             fontSize: "12px",
-            color: "var(--text-secondary)",
-            fontWeight: 500,
-            marginRight: "4px",
+            fontWeight: 600,
+            color: "var(--text-muted)",
+            textTransform: "uppercase",
+            letterSpacing: "0.04em",
           }}
         >
-          Examples:
+          Try an example:
         </span>
-        {EXAMPLE_FILENAMES.map((ex) => (
+        {EXAMPLE_FILENAMES.map((example) => (
           <button
-            key={ex}
+            key={example}
             type="button"
-            onClick={() => handleChipClick(ex)}
+            onClick={() => handleChipClick(example)}
             style={{
-              padding: "4px 10px",
+              padding: "5px 12px",
+              borderRadius: "var(--radius-pill)",
               backgroundColor: "rgba(255, 255, 255, 0.8)",
               border: "1px solid var(--border-default)",
-              borderRadius: "14px",
-              fontSize: "12px",
-              color: "var(--text-primary)",
+              color: "var(--text-secondary)",
+              fontSize: "12.5px",
               fontFamily: "var(--font-mono)",
               cursor: "pointer",
-              transition: "all 0.15s ease",
+              transition: "all var(--transition-fast)",
+              boxShadow: "var(--shadow-soft)",
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = "var(--border-focus)";
-              e.currentTarget.style.backgroundColor = "var(--bg-highlight)";
+              e.currentTarget.style.borderColor = "var(--accent-teal)";
+              e.currentTarget.style.color = "var(--accent-teal)";
+              e.currentTarget.style.backgroundColor = "#FFFFFF";
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.borderColor = "var(--border-default)";
+              e.currentTarget.style.color = "var(--text-secondary)";
               e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.8)";
             }}
           >
-            {ex}
+            {example}
           </button>
         ))}
       </div>
+
+      {/* Responsive layout: Stacks below 640px */}
+      <style>{`
+        @media (max-width: 639px) {
+          .free-text-form {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            padding: 8px !important;
+          }
+          .free-text-submit-btn {
+            width: 100% !important;
+          }
+        }
+      `}</style>
     </div>
   );
 };

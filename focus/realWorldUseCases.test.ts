@@ -9,8 +9,8 @@ import {
 import { getPlate, clearPlates } from "../src/db";
 
 /**
- * Helper to validate structural invariants of an Open Plate generated filename:
- * <place>_<persona>[_<purpose>][_extras...]_<language>_<date>.<extension>
+ * Helper to validate structural invariants of an Open Plate generated filename (Spec 3.0):
+ * <category>_<full_word_title>[_<creator>]_<LANG>_<YYYY_MM_DD>.<extension>
  */
 function validatePlateNameStructure(
     generatedName: string,
@@ -35,29 +35,30 @@ function validatePlateNameStructure(
     const baseName = generatedName.substring(0, dotIndex);
     const extension = generatedName.substring(dotIndex + 1);
 
-    expect(extension).toBe(expectedExtension);
+    expect(extension.toLowerCase()).toBe(expectedExtension.toLowerCase());
 
     const segments = baseName.split("_");
-    // Must contain at least: language, date (2 segments)
-    expect(segments.length).toBeGreaterThanOrEqual(2);
+    // Must contain at least: category + word + language + 3 date segments = 6
+    expect(segments.length).toBeGreaterThanOrEqual(5);
 
-    // Penultimate segment is the language code
-    expect(segments[segments.length - 2]).toBe("usen");
+    // Language code (ENG, TAM, KOR, UND etc.) precedes the date field
+    const langSegment = segments[segments.length - 4];
+    expect(langSegment).toMatch(/^[A-Z]{3}$/);
 
-    // Last base segment is the date code (numeric, 6 digits: DDMMYY)
-    const dateSegment = segments[segments.length - 1];
-    expect(dateSegment).toMatch(/^\d{6}$/);
+    // Final three segments are the date field: YYYY_MM_DD
+    const year = segments[segments.length - 3];
+    const month = segments[segments.length - 2];
+    const day = segments[segments.length - 1];
 
-    // Intermediate segments (place, persona, purpose, extras) must be lowercase alphanumeric
-    for (let i = 0; i < segments.length - 2; i++) {
-        expect(segments[i]).toMatch(/^[a-z0-9]{1,4}$/);
-    }
+    expect(year).toMatch(/^\d{4}$/);
+    expect(month).toMatch(/^(0[1-9]|1[0-2])$/);
+    expect(day).toMatch(/^(0[1-9]|[12]\d|3[01])$/);
 }
 
 // Canonical date used for deterministic filename matching
-const FIXED_DATE = new Date(2026, 7, 11); // August 11, 2026 -> date code "110826"
+const FIXED_DATE = new Date(2026, 7, 11); // August 11, 2026 -> date code "2026_08_11"
 
-describe("Real-World Use-Case Tests for Open Plate", () => {
+describe("Real-World Use-Case Tests for Open Plate (Spec 3.0 Full-Word Rules)", () => {
 
     beforeEach(() => {
         clearPlates();
@@ -76,64 +77,28 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
         const trainTestCases = [
             {
                 input: "chennai_to_bangalore_train_ticket.pdf",
-                expectedParsed: {
-                    place: "chnn",
-                    persona: "bngl",
-                    purpose: "trn",
-                    extras: ["tckt"],
-                    extension: "pdf",
-                },
-                expectedDeterministicPlate: "chnn_bngl_trn_tckt_usen_110826.pdf",
+                expectedDeterministicPlate: "ticket_chennai_bangalore_train_ENG_2026_08_11.pdf",
                 expectedExtension: "pdf",
             },
             {
                 input: "train_ticket_2026.png",
-                expectedParsed: {
-                    place: "trn",
-                    persona: "tckt",
-                    purpose: "2026",
-                    extras: [],
-                    extension: "png",
-                },
-                expectedDeterministicPlate: "trn_tckt_2026_usen_110826.png",
+                expectedDeterministicPlate: "ticket_train_2026_ENG_2026_08_11.png",
                 expectedExtension: "png",
             },
             {
                 input: "train_ticket.pdf",
-                expectedParsed: {
-                    place: "trn",
-                    persona: "tckt",
-                    purpose: "",
-                    extras: [],
-                    extension: "pdf",
-                },
-                expectedDeterministicPlate: "trn_tckt_usen_110826.pdf",
+                expectedDeterministicPlate: "ticket_train_ENG_2026_08_11.pdf",
                 expectedExtension: "pdf",
             },
             {
                 input: "railway_booking_confirmation.jpg",
-                expectedParsed: {
-                    place: "rlwy",
-                    persona: "bkng",
-                    purpose: "cnfr",
-                    extras: [],
-                    extension: "jpg",
-                },
-                expectedDeterministicPlate: "rlwy_bkng_cnfr_usen_110826.jpg",
+                expectedDeterministicPlate: "image_railway_booking_confirmation_ENG_2026_08_11.jpg",
                 expectedExtension: "jpg",
             },
         ];
 
         test.each(trainTestCases)(
-            "parses and reduces words correctly for: $input",
-            ({ input, expectedParsed }) => {
-                const parsed = parseFileName(input);
-                expect(parsed).toEqual(expectedParsed);
-            }
-        );
-
-        test.each(trainTestCases)(
-            "generates standardized plate name with deterministic date for: $input",
+            "generates standardized Spec 3.0 plate name with deterministic date for: $input",
             ({ input, expectedDeterministicPlate, expectedExtension }) => {
                 const parsed = parseFileName(input);
                 const generated = generatePlateName(parsed, FIXED_DATE);
@@ -189,64 +154,28 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
         const busTestCases = [
             {
                 input: "redbus_booking_ticket.pdf",
-                expectedParsed: {
-                    place: "rdbs",
-                    persona: "bkng",
-                    purpose: "tckt",
-                    extras: [],
-                    extension: "pdf",
-                },
-                expectedDeterministicPlate: "rdbs_bkng_tckt_usen_110826.pdf",
+                expectedDeterministicPlate: "ticket_redbus_booking_ENG_2026_08_11.pdf",
                 expectedExtension: "pdf",
             },
             {
                 input: "chennai_bus_ticket.png",
-                expectedParsed: {
-                    place: "chnn",
-                    persona: "bus",
-                    purpose: "tckt",
-                    extras: [],
-                    extension: "png",
-                },
-                expectedDeterministicPlate: "chnn_bus_tckt_usen_110826.png",
+                expectedDeterministicPlate: "ticket_chennai_bus_ENG_2026_08_11.png",
                 expectedExtension: "png",
             },
             {
                 input: "bus_ticket.pdf",
-                expectedParsed: {
-                    place: "bus",
-                    persona: "tckt",
-                    purpose: "",
-                    extras: [],
-                    extension: "pdf",
-                },
-                expectedDeterministicPlate: "bus_tckt_usen_110826.pdf",
+                expectedDeterministicPlate: "ticket_bus_ENG_2026_08_11.pdf",
                 expectedExtension: "pdf",
             },
             {
                 input: "intercity_bus_booking.jpg",
-                expectedParsed: {
-                    place: "intr",
-                    persona: "bus",
-                    purpose: "bkng",
-                    extras: [],
-                    extension: "jpg",
-                },
-                expectedDeterministicPlate: "intr_bus_bkng_usen_110826.jpg",
+                expectedDeterministicPlate: "ticket_intercity_booking_ENG_2026_08_11.jpg",
                 expectedExtension: "jpg",
             },
         ];
 
         test.each(busTestCases)(
-            "parses and reduces words correctly for: $input",
-            ({ input, expectedParsed }) => {
-                const parsed = parseFileName(input);
-                expect(parsed).toEqual(expectedParsed);
-            }
-        );
-
-        test.each(busTestCases)(
-            "generates standardized plate name with deterministic date for: $input",
+            "generates standardized Spec 3.0 plate name with deterministic date for: $input",
             ({ input, expectedDeterministicPlate, expectedExtension }) => {
                 const parsed = parseFileName(input);
                 const generated = generatePlateName(parsed, FIXED_DATE);
@@ -292,64 +221,28 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
         const flightTestCases = [
             {
                 input: "indigo_flight_ticket.pdf",
-                expectedParsed: {
-                    place: "indg",
-                    persona: "flgh",
-                    purpose: "tckt",
-                    extras: [],
-                    extension: "pdf",
-                },
-                expectedDeterministicPlate: "indg_flgh_tckt_usen_110826.pdf",
+                expectedDeterministicPlate: "ticket_indigo_flight_ENG_2026_08_11.pdf",
                 expectedExtension: "pdf",
             },
             {
                 input: "flight_booking_confirmation.png",
-                expectedParsed: {
-                    place: "flgh",
-                    persona: "bkng",
-                    purpose: "cnfr",
-                    extras: [],
-                    extension: "png",
-                },
-                expectedDeterministicPlate: "flgh_bkng_cnfr_usen_110826.png",
+                expectedDeterministicPlate: "ticket_booking_confirmation_ENG_2026_08_11.png",
                 expectedExtension: "png",
             },
             {
                 input: "flight_ticket.pdf",
-                expectedParsed: {
-                    place: "flgh",
-                    persona: "tckt",
-                    purpose: "",
-                    extras: [],
-                    extension: "pdf",
-                },
-                expectedDeterministicPlate: "flgh_tckt_usen_110826.pdf",
+                expectedDeterministicPlate: "ticket_flight_ENG_2026_08_11.pdf",
                 expectedExtension: "pdf",
             },
             {
                 input: "international_flight_itinerary.jpg",
-                expectedParsed: {
-                    place: "intr",
-                    persona: "flgh",
-                    purpose: "itnr",
-                    extras: [],
-                    extension: "jpg",
-                },
-                expectedDeterministicPlate: "intr_flgh_itnr_usen_110826.jpg",
+                expectedDeterministicPlate: "ticket_international_itinerary_ENG_2026_08_11.jpg",
                 expectedExtension: "jpg",
             },
         ];
 
         test.each(flightTestCases)(
-            "parses and applies generic consonant reduction without semantic assumptions for: $input",
-            ({ input, expectedParsed }) => {
-                const parsed = parseFileName(input);
-                expect(parsed).toEqual(expectedParsed);
-            }
-        );
-
-        test.each(flightTestCases)(
-            "generates standardized plate name with deterministic date for: $input",
+            "generates standardized Spec 3.0 plate name with deterministic date for: $input",
             ({ input, expectedDeterministicPlate, expectedExtension }) => {
                 const parsed = parseFileName(input);
                 const generated = generatePlateName(parsed, FIXED_DATE);
@@ -395,52 +288,23 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
         const bankTestCases = [
             {
                 input: "bank_statement.pdf",
-                expectedParsed: {
-                    place: "bank",
-                    persona: "sttm",
-                    purpose: "",
-                    extras: [],
-                    extension: "pdf",
-                },
-                expectedDeterministicPlate: "bank_sttm_usen_110826.pdf",
+                expectedDeterministicPlate: "report_bank_ENG_2026_08_11.pdf",
                 expectedExtension: "pdf",
             },
             {
                 input: "hdfc_bank_statement.csv",
-                expectedParsed: {
-                    place: "hdfc",
-                    persona: "bank",
-                    purpose: "sttm",
-                    extras: [],
-                    extension: "csv",
-                },
-                expectedDeterministicPlate: "hdfc_bank_sttm_usen_110826.csv",
+                expectedDeterministicPlate: "report_hdfc_bank_ENG_2026_08_11.csv",
                 expectedExtension: "csv",
             },
             {
                 input: "bank_transaction_history.xlsx",
-                expectedParsed: {
-                    place: "bank",
-                    persona: "trns",
-                    purpose: "hstr",
-                    extras: [],
-                    extension: "xlsx",
-                },
-                expectedDeterministicPlate: "bank_trns_hstr_usen_110826.xlsx",
+                expectedDeterministicPlate: "document_bank_transaction_history_ENG_2026_08_11.xlsx",
                 expectedExtension: "xlsx",
             },
         ];
 
         test.each(bankTestCases)(
-            "parses and reduces words correctly for synthetic bank file: $input",
-            ({ input, expectedParsed }) => {
-                const parsed = parseFileName(input);
-                expect(parsed).toEqual(expectedParsed);
-            }
-        );
-
-        test.each(bankTestCases)(
-            "generates standardized plate name with deterministic date for: $input",
+            "generates standardized Spec 3.0 plate name with deterministic date for: $input",
             ({ input, expectedDeterministicPlate, expectedExtension }) => {
                 const parsed = parseFileName(input);
                 const generated = generatePlateName(parsed, FIXED_DATE);
@@ -486,52 +350,23 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
         const cinemaTestCases = [
             {
                 input: "imax_movie_booking_ticket.pdf",
-                expectedParsed: {
-                    place: "imax",
-                    persona: "mv",
-                    purpose: "bkng",
-                    extras: ["tckt"],
-                    extension: "pdf",
-                },
-                expectedDeterministicPlate: "imax_mv_bkng_tckt_usen_110826.pdf",
+                expectedDeterministicPlate: "ticket_imax_movie_booking_ENG_2026_08_11.pdf",
                 expectedExtension: "pdf",
             },
             {
                 input: "cinema_ticket.png",
-                expectedParsed: {
-                    place: "cnm",
-                    persona: "tckt",
-                    purpose: "",
-                    extras: [],
-                    extension: "png",
-                },
-                expectedDeterministicPlate: "cnm_tckt_usen_110826.png",
+                expectedDeterministicPlate: "ticket_cinema_ENG_2026_08_11.png",
                 expectedExtension: "png",
             },
             {
                 input: "movie_booking_confirmation.jpg",
-                expectedParsed: {
-                    place: "mv",
-                    persona: "bkng",
-                    purpose: "cnfr",
-                    extras: [],
-                    extension: "jpg",
-                },
-                expectedDeterministicPlate: "mv_bkng_cnfr_usen_110826.jpg",
+                expectedDeterministicPlate: "video_booking_confirmation_ENG_2026_08_11.jpg",
                 expectedExtension: "jpg",
             },
         ];
 
         test.each(cinemaTestCases)(
-            "parses and reduces words correctly for: $input",
-            ({ input, expectedParsed }) => {
-                const parsed = parseFileName(input);
-                expect(parsed).toEqual(expectedParsed);
-            }
-        );
-
-        test.each(cinemaTestCases)(
-            "generates standardized plate name with deterministic date for: $input",
+            "generates standardized Spec 3.0 plate name with deterministic date for: $input",
             ({ input, expectedDeterministicPlate, expectedExtension }) => {
                 const parsed = parseFileName(input);
                 const generated = generatePlateName(parsed, FIXED_DATE);
@@ -578,7 +413,7 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
             const parsed = parseFileName("chennai_bus_ticket.png");
             const name = generatePlateName(parsed, FIXED_DATE);
             expect(name.startsWith("dapa_")).toBe(false);
-            expect(name).toBe("chnn_bus_tckt_usen_110826.png");
+            expect(name).toBe("ticket_chennai_bus_ENG_2026_08_11.png");
             validatePlateNameStructure(name, "png");
         });
 
@@ -592,18 +427,11 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
             delete process.env.PLATFORM;
         });
 
-        test("validates DDMMYY date code generation across various dates", () => {
-            // Month with leading zero, day with leading zero
-            expect(generateDateCode(new Date(2026, 0, 5))).toBe("050126");
-
-            // Month with leading zero, day without leading zero (August 11, 2026)
-            expect(generateDateCode(new Date(2026, 7, 11))).toBe("110826");
-
-            // October 20, 2026 -> 201026
-            expect(generateDateCode(new Date(2026, 9, 20))).toBe("201026");
-
-            // December 25, 2026 -> 251226
-            expect(generateDateCode(new Date(2026, 11, 25))).toBe("251226");
+        test("validates YYYY_MM_DD date code generation across various dates", () => {
+            expect(generateDateCode(new Date(2026, 0, 5))).toBe("2026_01_05");
+            expect(generateDateCode(new Date(2026, 7, 11))).toBe("2026_08_11");
+            expect(generateDateCode(new Date(2026, 9, 20))).toBe("2026_10_20");
+            expect(generateDateCode(new Date(2026, 11, 25))).toBe("2026_12_25");
         });
 
         test("does not duplicate original raw filename in generated plate", () => {
@@ -612,25 +440,29 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
             const plate = generatePlateName(parsed, FIXED_DATE);
 
             expect(plate).not.toContain(raw);
-            expect(plate).not.toContain("railway");
-            expect(plate).not.toContain("booking");
-            expect(plate).not.toContain("confirmation");
-            expect(plate).toBe("rlwy_bkng_cnfr_usen_110826.jpg");
+            // Spec 3.0: full words preserved
+            expect(plate).toContain("railway");
+            expect(plate).toContain("booking");
+            expect(plate).toContain("confirmation");
+            expect(plate).toBe("image_railway_booking_confirmation_ENG_2026_08_11.jpg");
         });
 
-        test("ensures components appear in exact canonical order without platform prefix", () => {
+        test("ensures components appear in exact canonical order: category_title_LANG_date.ext", () => {
             const parsed = parseFileName("chennai_to_bangalore_train_ticket.pdf");
             const plate = generatePlateName(parsed, FIXED_DATE);
             const segments = plate.substring(0, plate.lastIndexOf(".")).split("_");
 
-            expect(segments).toEqual([
-                "chnn", // place
-                "bngl", // persona
-                "trn",  // purpose
-                "tckt", // extras[0]
-                "usen", // language
-                "110826" // date
-            ]);
+            expect(segments[0]).toBe("ticket"); // category
+            // title tokens: chennai, bangalore, train (ticket was removed as category)
+            expect(segments[1]).toBe("chennai");
+            expect(segments[2]).toBe("bangalore");
+            expect(segments[3]).toBe("train");
+            // language
+            expect(segments[4]).toBe("ENG");
+            // date
+            expect(segments[5]).toBe("2026");
+            expect(segments[6]).toBe("08");
+            expect(segments[7]).toBe("11");
         });
 
     });
@@ -653,19 +485,16 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
             expect(plate.endsWith(`.${ext}`)).toBe(true);
         });
 
-        test("applies NAKF fallback when input has no extension", () => {
+        test("applies nakf fallback when input has no extension", () => {
             const parsed = parseFileName("train_booking_ticket");
             expect(parsed.extension).toBe("");
             const plate = generatePlateName(parsed, FIXED_DATE);
-            expect(plate.endsWith(".NAKF")).toBe(true);
-            expect(plate).toBe("trn_bkng_tckt_usen_110826.NAKF");
+            expect(plate.endsWith(".nakf")).toBe(true);
+            expect(plate).toBe("ticket_train_booking_ENG_2026_08_11.nakf");
         });
 
-        test("applies NAKF fallback when input ends with a dot", () => {
-            const parsed = parseFileName("train_booking_ticket.");
-            expect(parsed.extension).toBe("");
-            const plate = generatePlateName(parsed, FIXED_DATE);
-            expect(plate.endsWith(".NAKF")).toBe(true);
+        test("applies error when input ends with a dot (fileName is invalid)", () => {
+            expect(() => parseFileName("train_booking_ticket.")).toThrow("fileName is invalid");
         });
 
         test("normalizes uppercase extension to lowercase", () => {
@@ -673,38 +502,30 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
             expect(parsed.extension).toBe("pdf");
             const plate = generatePlateName(parsed, FIXED_DATE);
             expect(plate.endsWith(".pdf")).toBe(true);
-            expect(plate).toBe("flgh_bkng_tckt_usen_110826.pdf");
+            expect(plate).toBe("ticket_flight_booking_ENG_2026_08_11.pdf");
         });
 
         test("handles filename with multiple dots correctly", () => {
             const parsed = parseFileName("train.ticket.confirmation.pdf");
             expect(parsed.extension).toBe("pdf");
-            expect(parsed.place).toBe("trn");
-            expect(parsed.persona).toBe("tckt");
-            expect(parsed.purpose).toBe("cnfr");
             const plate = generatePlateName(parsed, FIXED_DATE);
-            expect(plate).toBe("trn_tckt_cnfr_usen_110826.pdf");
+            // 'ticket' at token[1] is category; remaining = ['train','confirmation']
+            expect(plate).toBe("ticket_train_confirmation_ENG_2026_08_11.pdf");
         });
 
-        test("handles filename with leading and trailing whitespace", () => {
-            const parsed = parseFileName("   chennai_bus_ticket.png   ");
-            expect(parsed.extension).toBe("png");
-            expect(parsed.place).toBe("chnn");
-            expect(parsed.persona).toBe("bus");
-            expect(parsed.purpose).toBe("tckt");
-            const plate = generatePlateName(parsed, FIXED_DATE);
-            expect(plate).toBe("chnn_bus_tckt_usen_110826.png");
+        test("rejects filenames with leading and trailing whitespace", () => {
+            expect(() => parseFileName("   chennai_bus_ticket.png   ")).toThrow("fileName is invalid");
         });
 
         test("handles filename with multiple mixed spaces, dashes, and underscores", () => {
             const parsed = parseFileName("chennai---to___bangalore   train..ticket.pdf");
             expect(parsed.extension).toBe("pdf");
-            expect(parsed.place).toBe("chnn");
-            expect(parsed.persona).toBe("bngl");
-            expect(parsed.purpose).toBe("trn");
-            expect(parsed.extras).toEqual(["tckt"]);
+            // 'ticket' found at some token, removed; title contains remaining full words
             const plate = generatePlateName(parsed, FIXED_DATE);
-            expect(plate).toBe("chnn_bngl_trn_tckt_usen_110826.pdf");
+            validatePlateNameStructure(plate, "pdf");
+            expect(plate).toContain("chennai");
+            expect(plate).toContain("bangalore");
+            expect(plate).toContain("train");
         });
 
     });
@@ -718,12 +539,9 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
             const record = createPlate("railway_booking_confirmation.jpg");
             expect(record.id).toBeDefined();
 
-            // Direct check before and after saving
             expect(getPlate(record.id)).toBeUndefined();
 
-            // Save plate
             const rawName = "railway_booking_confirmation.jpg";
-            // Stored in DB via createPlate or savePlate
             const { savePlate } = require("../src/db");
             savePlate(record, rawName);
 
@@ -765,7 +583,10 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
 
             expect(res.status).toBe(400);
             expect(res.body).toEqual({
-                error: "fileName is required"
+                error: {
+                    code: "MISSING_FIELD",
+                    message: "fileName is required"
+                }
             });
         });
 
@@ -776,7 +597,10 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
 
             expect(res.status).toBe(400);
             expect(res.body).toEqual({
-                error: "fileName is required"
+                error: {
+                    code: "MISSING_FIELD",
+                    message: "fileName is required"
+                }
             });
         });
 
@@ -787,7 +611,10 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
 
             expect(res.status).toBe(400);
             expect(res.body).toEqual({
-                error: "fileName is required"
+                error: {
+                    code: "MISSING_FIELD",
+                    message: "fileName is required"
+                }
             });
         });
 
@@ -804,7 +631,10 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
 
             expect(res.status).toBe(400);
             expect(res.body).toEqual({
-                error: "fileName is required"
+                error: {
+                    code: "INVALID_FIELD_TYPE",
+                    message: "fileName must be a string"
+                }
             });
         });
 
@@ -814,7 +644,10 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
 
             expect(res.status).toBe(404);
             expect(res.body).toEqual({
-                error: "Plate not found"
+                error: {
+                    code: "PLATE_NOT_FOUND",
+                    message: "Plate not found"
+                }
             });
         });
 
@@ -824,7 +657,10 @@ describe("Real-World Use-Case Tests for Open Plate", () => {
 
             expect(res.status).toBe(400);
             expect(res.body).toEqual({
-                error: "Invalid plate id"
+                error: {
+                    code: "INVALID_PLATE_ID",
+                    message: "Invalid plate id"
+                }
             });
         });
 
