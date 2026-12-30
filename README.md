@@ -4,13 +4,7 @@
 
 **Generate consistent, structured, and traceable filenames through a simple API and web interface.**
 
-Open Plate is a developer-focused file naming platform that converts human-readable file descriptions into standardized filenames. It provides a REST API for generating and retrieving naming records, a web interface for interacting with the API, and SQLite storage for local development and PostgreSQL support for configured production deployments.
-
-## Current Availability
-
-- **Public website preview:** [Open Plate temporary preview](https://odd-glade-4545.trinab.workers.dev/). This deployment hosts the frontend only. The backend API is not deployed at this URL, so sign-in, cloud sync, and other backend-dependent features are not available in this preview. The preview URL is temporary.
-- **Browser extension:** The extension implementation and automated tests are complete. It is not publicly distributed yet; public release is awaiting approval. Manual Chrome testing is still marked as not verified in `extension/QA_RESULTS.md`, and the store-preparation checklist remains open.
-
+Open Plate is a developer-focused file naming platform that converts human-readable file descriptions into standardized filenames. It provides a REST API for generating and retrieving naming records, a web interface for interacting with the API, and a persistent SQLite database for storing generated records.
 
 [Features](#features) · [Getting Started](#getting-started) · [GitHub Codespaces](#run-with-github-codespaces) · [API Reference](#api-reference) · [Testing](#testing) · [Troubleshooting](#troubleshooting)
 
@@ -208,14 +202,14 @@ The `.nvmrc` file pins the intended major version. If you use `nvm`, run `nvm us
 Clone the repository:
 
 ```bash
-git clone https://github.com/dataparts/dapa_open_plate.git
+git clone https://github.com/dasher06/dapa_open_plate.git
 cd dapa_open_plate
 ```
 
-The DataParts repository uses `dev` as its integration branch. After cloning, switch to `dev` if Git checks out another branch:
+The Codespaces setup currently lives on the `docs/update-readme` branch. Until it is merged into `main`, check it out:
 
 ```bash
-git checkout dev
+git checkout docs/update-readme
 ```
 
 Install backend dependencies:
@@ -252,9 +246,9 @@ If you use a Node version manager, switch to Node.js 22 before installing depend
 ### 2. Clone the repository
 
 ```powershell
-git clone https://github.com/dataparts/dapa_open_plate.git
+git clone https://github.com/dasher06/dapa_open_plate.git
 cd dapa_open_plate
-git checkout dev
+git checkout docs/update-readme
 ```
 
 ### 3. Install dependencies
@@ -295,9 +289,9 @@ The `npm run codespace` script uses Bash and is intended for the Codespaces Linu
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/dataparts/dapa_open_plate.git
+git clone https://github.com/dasher06/dapa_open_plate.git
 cd dapa_open_plate
-git checkout dev
+git checkout docs/update-readme
 
 nvm use          # optional: reads .nvmrc and switches to Node 22
 npm ci
@@ -306,8 +300,10 @@ npm --prefix frontend ci
 
 ### 2. Start the backend
 
-```bash
-npm run dev
+```powershell
+git clone https://github.com/dataparts/dapa_open_plate.git
+cd dapa_open_plate
+git checkout dev
 ```
 
 The API is available at `http://localhost:3000`.
@@ -347,8 +343,8 @@ The repository is public, so any GitHub account can create a Codespace on it. Us
 
 ### 1. Create a Codespace
 
-1. Open **https://github.com/dataparts/dapa_open_plate**.
-2. Use the branch dropdown to select the branch containing the Codespaces setup. Select the `dev` integration branch after this update is merged.
+1. Open **https://github.com/dasher06/dapa_open_plate**.
+2. Use the branch dropdown to select the branch containing the Codespaces setup. This is `docs/update-readme` until it is merged into `main`.
 3. Click **Code**.
 4. Open the **Codespaces** tab.
 5. Click **Create codespace on `<branch>`**.
@@ -467,25 +463,6 @@ curl http://localhost:3000/api/v1/plate/YOUR_RECORD_ID
 
 Replace `YOUR_RECORD_ID` with the identifier returned by the create endpoint.
 
-### Authentication
-
-The backend exposes these existing account-authentication routes:
-
-```http
-POST /api/v1/auth/otp/request
-POST /api/v1/auth/otp/verify
-POST /api/v1/auth/otp/complete
-POST /api/v1/auth/register
-POST /api/v1/auth/login
-POST /api/v1/auth/google
-POST /api/v1/auth/logout
-GET  /api/v1/auth/me
-PATCH /api/v1/auth/settings
-DELETE /api/v1/auth/account
-```
-
-Email OTP and Google sign-in are implemented in the frontend and backend. Google sign-in requires server-side Google configuration; never place the Google client secret in frontend or `VITE_*` environment variables.
-
 ### API Documentation
 
 If Swagger UI is enabled in the running backend, it is available at:
@@ -558,25 +535,191 @@ Do not put credentials or secrets in frontend environment variables. Anything ex
 
 ### Database
 
-- **Local development:** SQLite is the default. Set `DB_PATH` to choose another local file, for example `DB_PATH=openplate.db`. The backend never connects to PostgreSQL unless `OPENPLATE_DATABASE_URL` is explicitly set.
-- **Tests:** SQLite always uses an in-memory database (`:memory:`). Tests ignore `DB_PATH` and PostgreSQL configuration.
-- **Production:** set `OPENPLATE_DATABASE_URL` server-side to an PostgreSQL connection URL. Set `NODE_ENV=production` to require this configuration; the backend will fail startup rather than silently fall back to SQLite.
-- Optional PostgreSQL settings are `OPENPLATE_DATABASE_SSL=require` and `OPENPLATE_DATABASE_POOL_MAX=<positive integer>`.
+Open Plate uses SQLite through `better-sqlite3`. The database file (`openplate.db`) is runtime data created by the backend and should not be committed.
 
-### Email OTP Registration
+---
 
-The existing server-side email OTP flow uses `src/auth/emailProvider.ts` and requires:
+## Testing
 
-- `EMAIL_FROM`: a sender address or sender identity accepted by the configured provider.
-- `RESEND_API_KEY`: a Resend server API key.
+Run the backend test suite:
 
-Before live delivery works, verify the sender domain/address in Resend and use the verified identity for `EMAIL_FROM`. Resend credentials and sender configuration are server-side only. Never place them in `VITE_*` variables or frontend code.
-
-Example placeholders:
-
-```dotenv
-EMAIL_FROM=no-reply@your-domain.example
-RESEND_API_KEY=re_<your-resend-api-key>
+```bash
+npm test
 ```
 
-The `GET /api/v1/auth/config` response reports `emailOtpEnabled: true` only when the server has an `EMAIL_FROM` and a provider configuration. When missing, registration returns the existing `EMAIL_NOT_CONFIGURED` setup state. Tests use a mocked in-process email sender and never call Resend.
+Watch mode:
+
+```bash
+npm run test:watch
+```
+
+Build the backend:
+
+```bash
+npm run build
+```
+
+Build the frontend:
+
+```bash
+npm run frontend:build
+```
+
+Tests use Jest and Supertest and live under `focus/`. Before submitting changes, run the relevant tests and builds and check that no local database files or build output are staged.
+
+---
+
+## Production Build
+
+### Backend
+
+```bash
+npm run build
+```
+
+TypeScript compiles into `dist/`. The compiled backend entry point is `dist/src/index.js`:
+
+```bash
+PORT=3000 node dist/src/index.js
+```
+
+### Frontend
+
+```bash
+npm run frontend:build
+```
+
+Vite writes production assets to `frontend/dist`.
+
+These commands prepare build output only. They do not deploy the application. A production deployment needs a backend host, frontend hosting, persistent database storage, environment variables and appropriate security controls.
+
+---
+
+## Troubleshooting
+
+### Segmentation fault on startup
+
+**Symptom:** `npm run codespace` builds the backend, then fails with:
+
+```text
+Segmentation fault (core dumped)
+Backend exited before becoming healthy.
+```
+
+and the backend log is empty.
+
+**Cause:** the environment is running Node.js 20 (or older), but `better-sqlite3` requires Node.js 22 or newer. The native module crashes the process while loading, before the app prints anything. During `npm ci` you will see a warning like:
+
+```text
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: 'better-sqlite3@13.0.3',
+npm warn EBADENGINE   required: { node: '>=22' },
+npm warn EBADENGINE   current: { node: 'v20.19.2', npm: '10.8.2' }
+npm warn EBADENGINE }
+```
+
+**Fix:**
+
+```bash
+nvm install 22
+nvm use 22
+node --version          # confirm v22.x.x
+rm -rf node_modules dist
+npm ci                  # let it finish
+npm run codespace
+```
+
+If `nvm` is not available, install Node 22 with another version manager such as `fnm`.
+
+**Permanent fix for Codespaces:** create the Codespace from a branch that contains the Node 22 `.devcontainer/devcontainer.json`, or rebuild an existing one with **Codespaces: Rebuild Container** (`Ctrl+Shift+P`).
+
+### `sh: 1: tsc: not found`
+
+**Cause:** `node_modules` is incomplete, usually because `npm ci` was interrupted.
+
+**Fix:**
+
+```bash
+rm -rf node_modules dist
+npm ci
+```
+
+Wait for it to complete. Also run `npm --prefix frontend ci` if the frontend dependencies are missing.
+
+### A new Codespace still uses Node 20
+
+The Codespace was created from a branch without the updated `devcontainer.json`, or it was created before the change was pushed. Delete it and create a new one from the correct branch, or run **Codespaces: Rebuild Container**.
+
+### `Cannot find module .../dist/index.js`
+
+The compiled entry point is `dist/src/index.js`, not `dist/index.js`. Run the build and confirm:
+
+```bash
+npm run build
+find dist -maxdepth 3 -type f -name 'index.js'
+```
+
+The startup script must reference the entry point the build actually generates.
+
+### Backend health check fails
+
+Check the backend log and that the API is listening on port `3000`:
+
+```bash
+curl -i http://127.0.0.1:3000/health
+```
+
+If the backend exits, read its log before restarting.
+
+### Frontend cannot reach the API
+
+Check that:
+
+- The backend is running on port `3000`.
+- The frontend dev server is running on port `5173`.
+- The Vite proxy configuration points at the correct backend URL.
+- The frontend API client uses the expected base URL.
+
+### `npm ci` fails
+
+Confirm the active Node.js version is 22 or newer and that both `package-lock.json` files are present. Run the backend and frontend installs separately to see which one fails.
+
+### Codespaces option is missing
+
+Sign in to GitHub, open the repository and select **Code → Codespaces**. If the option is unavailable, check your account's Codespaces access and quota.
+
+---
+
+## Security and Data Storage
+
+- Do not commit `.env` files containing private configuration or credentials.
+- Do not commit local SQLite database files.
+- Keep dependency lockfiles under version control.
+- Review changes before committing or pushing.
+- Treat frontend environment variables as public.
+- Add authentication, authorization, input validation and deployment controls before exposing the API to untrusted users.
+
+Open Plate is a development project. Production use should include a security review, monitoring and a database backup strategy.
+
+## Contributing
+
+1. Fork the repository or create a development branch.
+2. Make a focused change.
+3. Install dependencies.
+4. Run the relevant tests and builds.
+5. Review your changes for secrets and generated files.
+6. Commit and open a pull request.
+
+```bash
+git checkout -b feature/your-change
+npm ci
+npm --prefix frontend ci
+npm test
+npm run build
+npm run frontend:build
+```
+
+
+---
+
+**Open Plate - consistent filenames, a reusable API, and a streamlined developer workflow.**
