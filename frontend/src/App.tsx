@@ -657,7 +657,7 @@ export const App: React.FC = () => {
                     style={{
                       position: "relative",
                       display: "inline-flex",
-                      backgroundColor: "rgba(15, 23, 42, 0.06)",
+                      backgroundColor: "var(--surface-neutral)",
                       padding: "4px",
                       borderRadius: "var(--radius-pill)",
                       border: "1px solid var(--border-subtle)",
@@ -673,7 +673,7 @@ export const App: React.FC = () => {
                         width: "calc(50% - 4px)",
                         transform: generationMode === "structured" ? "translateX(100%)" : "translateX(0)",
                         transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
-                        backgroundColor: "#FFFFFF",
+                        backgroundColor: "var(--surface-teal)",
                         borderRadius: "var(--radius-pill)",
                         boxShadow: "0 2px 8px rgba(15, 42, 61, 0.12)",
                         zIndex: 0,

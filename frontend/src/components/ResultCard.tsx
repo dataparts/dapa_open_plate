@@ -72,7 +72,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({
   // Validate the edited name against standard
   const validation = isCustomized ? validateOpenPlateName(editedName) : null;
 
-  // Parse segments for color-coded rendering
+  // Parse filename fields for the transformation summary
   const decoded = decodeFileName(currentDisplayName);
 
   const handleCopy = async () => {
@@ -362,10 +362,10 @@ export const ResultCard: React.FC<ResultCardProps> = ({
                   value={editedName}
                   onChange={(e) => setEditedName(e.target.value)}
                   style={{
-                    fontFamily: "var(--font-mono)",
-                    fontSize: "20px",
-                    fontWeight: 700,
-                    color: "var(--text-primary)",
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "18px",
+                    fontWeight: 600,
+                    color: "#172B3A",
                     backgroundColor: "#FFFFFF",
                     border: "2px solid var(--accent-teal)",
                     borderRadius: "var(--radius-control)",
@@ -379,49 +379,18 @@ export const ResultCard: React.FC<ResultCardProps> = ({
               ) : (
                 <div
                   style={{
-                    fontFamily: "var(--font-mono)",
-                    fontSize: "20px",
-                    fontWeight: 700,
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "18px",
+                    fontWeight: 600,
+                    color: "#172B3A",
                     lineHeight: 1.4,
                     overflowWrap: "anywhere",
                     wordBreak: "break-word",
-                    letterSpacing: "-0.01em",
                     flex: 1,
-                    minWidth: "220px",
+                    minWidth: 0,
                   }}
                 >
-                  {decoded ? (
-                    <span>
-                      <span style={{ color: "#0D9488" }} title="Category: Document class">
-                        {decoded.category}
-                      </span>
-                      <span style={{ color: "var(--text-muted)" }}>_</span>
-                      <span style={{ color: "#0284C7" }} title="Title: Clear descriptive words">
-                        {decoded.title}
-                      </span>
-                      {decoded.creatorOrEvent && (
-                        <>
-                          <span style={{ color: "var(--text-muted)" }}>_</span>
-                          <span style={{ color: "#0EA5E9" }} title="Creator / Event">
-                            {decoded.creatorOrEvent}
-                          </span>
-                        </>
-                      )}
-                      <span style={{ color: "var(--text-muted)" }}>_</span>
-                      <span style={{ color: "#7C3AED" }} title="Language: Standard 3-letter code">
-                        {decoded.language}
-                      </span>
-                      <span style={{ color: "var(--text-muted)" }}>_</span>
-                      <span style={{ color: "#D97706" }} title="Date: YYYY_MM_DD format">
-                        {decoded.date?.raw || "YYYY_MM_DD"}
-                      </span>
-                      <span style={{ color: "#475569" }} title="Extension: Lowercase format">
-                        .{decoded.extension}
-                      </span>
-                    </span>
-                  ) : (
-                    <span style={{ color: "var(--text-primary)" }}>{currentDisplayName}</span>
-                  )}
+                  {currentDisplayName}
                 </div>
               )}
 

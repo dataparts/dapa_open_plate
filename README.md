@@ -467,6 +467,25 @@ curl http://localhost:3000/api/v1/plate/YOUR_RECORD_ID
 
 Replace `YOUR_RECORD_ID` with the identifier returned by the create endpoint.
 
+### Authentication
+
+The backend exposes these existing account-authentication routes:
+
+```http
+POST /api/v1/auth/otp/request
+POST /api/v1/auth/otp/verify
+POST /api/v1/auth/otp/complete
+POST /api/v1/auth/register
+POST /api/v1/auth/login
+POST /api/v1/auth/google
+POST /api/v1/auth/logout
+GET  /api/v1/auth/me
+PATCH /api/v1/auth/settings
+DELETE /api/v1/auth/account
+```
+
+Email OTP and Google sign-in are implemented in the frontend and backend. Google sign-in requires server-side Google configuration; never place the Google client secret in frontend or `VITE_*` environment variables.
+
 ### API Documentation
 
 If Swagger UI is enabled in the running backend, it is available at:

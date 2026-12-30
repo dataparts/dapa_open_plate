@@ -166,7 +166,7 @@ export const DecodingInterface: React.FC = () => {
                   width: "100%",
                   minHeight: "52px",
                   borderRadius: "12px",
-                  backgroundColor: "var(--bg-workspace)",
+                  backgroundColor: "var(--surface-neutral)",
                   border: "1.5px solid var(--border-default)",
                   padding: inputName ? "0 40px 0 16px" : "0 16px",
                   fontSize: "15px",
@@ -248,7 +248,7 @@ export const DecodingInterface: React.FC = () => {
               style={{
                 padding: "5px 12px",
                 borderRadius: "var(--radius-pill)",
-                backgroundColor: "var(--bg-surface-subtle)",
+                backgroundColor: "var(--surface-neutral)",
                 border: "1px solid var(--border-default)",
                 color: "var(--text-secondary)",
                 fontSize: "12px",
@@ -386,7 +386,7 @@ export const DecodingInterface: React.FC = () => {
               className="glass-panel"
               style={{
                 padding: "20px 24px",
-                backgroundColor: "#FFFFFF",
+                backgroundColor: "var(--surface-neutral)",
                 borderRadius: "var(--radius-panel)",
                 border: "1px solid var(--border-default)",
                 boxShadow: "var(--shadow-soft)",

@@ -191,7 +191,7 @@ export const DocsModal: React.FC<DocsModalProps> = ({ onClose }) => {
                 padding: "12px 16px",
                 backgroundColor: "var(--bg-surface-subtle)",
                 border: "1px solid var(--border-default)",
-                borderRadius: "var(--radius-md)",
+                borderRadius: "var(--radius-control)",
                 fontFamily: "var(--font-mono)",
                 fontSize: "13.5px",
                 color: "var(--text-primary)",

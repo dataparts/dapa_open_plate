@@ -358,8 +358,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               borderRadius: "4px",
               border: "none",
               cursor: "pointer",
-              backgroundColor: tab === "login" ? "var(--bg-card-solid)" : "transparent",
-              color: tab === "login" ? "var(--text-primary)" : "var(--text-secondary)",
+              backgroundColor: tab === "login" ? "var(--surface-teal)" : "transparent",
+              color: tab === "login" ? "var(--accent-teal)" : "var(--text-secondary)",
               boxShadow: tab === "login" ? "var(--shadow-soft)" : "none",
               transition: "all 0.15s ease",
             }}
@@ -377,8 +377,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               borderRadius: "4px",
               border: "none",
               cursor: "pointer",
-              backgroundColor: tab === "register" ? "var(--bg-card-solid)" : "transparent",
-              color: tab === "register" ? "var(--text-primary)" : "var(--text-secondary)",
+              backgroundColor: tab === "register" ? "var(--surface-teal)" : "transparent",
+              color: tab === "register" ? "var(--accent-teal)" : "var(--text-secondary)",
               boxShadow: tab === "register" ? "var(--shadow-soft)" : "none",
               transition: "all 0.15s ease",
             }}

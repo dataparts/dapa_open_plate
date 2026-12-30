@@ -120,7 +120,7 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
             ? "rgba(20, 184, 166, 0.08)"
             : selectedCount > 0
             ? "rgba(236, 253, 245, 0.55)"
-            : "var(--bg-glass)",
+            : "var(--surface-teal)",
           backdropFilter: "var(--glass-blur)",
           WebkitBackdropFilter: "var(--glass-blur)",
           boxShadow: isDragging

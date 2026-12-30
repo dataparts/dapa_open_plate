@@ -163,7 +163,7 @@ describe("Phase 4, Task 4.4 — Extension Authentication & Safe Session Handling
                 downloadDate: "2026-10-23",
             });
 
-            expect(context.standardizedName).toBe("exmp_octb_invc_usen_2026_10_23.pdf");
+            expect(context.standardizedName).toBe("invoice_october_ENG_2026_10_23.pdf");
             expect(context.isCanonical).toBe(true);
         });
 

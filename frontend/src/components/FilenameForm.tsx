@@ -90,7 +90,7 @@ export const FilenameForm: React.FC<FilenameFormProps> = ({
         onSubmit={handleSubmit}
         className="free-text-form"
         style={{
-          backgroundColor: "#FFFFFF",
+          backgroundColor: "var(--surface-neutral)",
           border: `1.5px solid ${activeError ? "var(--status-error-border)" : "var(--border-default)"}`,
           borderRadius: "var(--radius-panel)",
           padding: "6px 8px",
@@ -222,7 +222,7 @@ export const FilenameForm: React.FC<FilenameFormProps> = ({
             style={{
               padding: "5px 12px",
               borderRadius: "var(--radius-pill)",
-              backgroundColor: "rgba(255, 255, 255, 0.8)",
+              backgroundColor: "var(--surface-neutral)",
               border: "1px solid var(--border-default)",
               color: "var(--text-secondary)",
               fontSize: "12.5px",
@@ -239,7 +239,7 @@ export const FilenameForm: React.FC<FilenameFormProps> = ({
             onMouseLeave={(e) => {
               e.currentTarget.style.borderColor = "var(--border-default)";
               e.currentTarget.style.color = "var(--text-secondary)";
-              e.currentTarget.style.backgroundColor = "rgba(255, 255, 255, 0.8)";
+              e.currentTarget.style.backgroundColor = "var(--surface-neutral)";
             }}
           >
             {example}

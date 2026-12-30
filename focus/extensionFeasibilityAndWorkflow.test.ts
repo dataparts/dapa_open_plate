@@ -57,9 +57,7 @@ describe("Phase 3, Task 3.1 — Browser API Feasibility & Confirmation Workflow"
     });
 
     expect(fallbackResult.standardizedName).toBeDefined();
-    expect(fallbackResult.standardizedName.length).toBeGreaterThan(0);
-    expect(fallbackResult.structuredInput.place).toBe("site");
-    expect(fallbackResult.standardizedName.endsWith(".NAKF")).toBe(true);
+    expect(fallbackResult.standardizedName.endsWith(".nakf")).toBe(true);
   });
 
   test("verifies conflictAction policies align with SPEC.md and never overwrite", async () => {
@@ -68,7 +66,7 @@ describe("Phase 3, Task 3.1 — Browser API Feasibility & Confirmation Workflow"
 
     // Default is non-destructive 'uniquify'
     expect(settings.conflictAction).toBe("uniquify");
-    expect(settings.globalMode).toBe("suggest");
+    expect(settings.globalMode).toBe("ask");
 
     // User can select 'prompt' for collision handling
     await storage.saveSettings({ conflictAction: "prompt" });

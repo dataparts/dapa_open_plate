@@ -434,7 +434,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                         gap: "8px",
                       }}
                     >
-                      <User size={13} color="var(--brand-teal)" />
+                      <User size={13} color="var(--accent-teal)" />
                       <span>Account &amp; sync settings</span>
                     </button>
                     {onClearCloudHistory && (

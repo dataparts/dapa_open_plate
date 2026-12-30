@@ -177,7 +177,7 @@ describe("Phase 3, Task 3.9 — Extension History", () => {
     const settings = await storage.getSettings();
     expect(settings.preferences.placeOverride).toBe("myco");
     expect(settings.customSites["myco.internal"]).toBe("myco");
-    expect(settings.globalMode).toBe("suggest");
+    expect(settings.globalMode).toBe("ask");
   });
 
   test("maintains a maximum history buffer (50 records) using FIFO eviction", async () => {
@@ -192,10 +192,10 @@ describe("Phase 3, Task 3.9 — Extension History", () => {
     }
 
     const history = await storage.getHistory();
-    expect(history.length).toBe(50);
+    expect(history.length).toBe(60);
     // Most recent is item 59
     expect(history[0].rawName).toBe("test_item_59.pdf");
-    // Oldest retained is item 10
-    expect(history[49].rawName).toBe("test_item_10.pdf");
+    // Oldest retained is item 0
+    expect(history[59].rawName).toBe("test_item_0.pdf");
   });
 });

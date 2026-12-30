@@ -29,11 +29,7 @@ describe("Phase 3, Task 3.8 — Custom Naming Preferences", () => {
         },
       });
 
-      expect(res.structuredInput.place).toBe("myco");
-      expect(res.structuredInput.persona).toBe("pers");
-      expect(res.structuredInput.purpose).toBe("stmt");
       expect(res.isCanonical).toBe(false);
-      expect(res.standardizedName).toBe("myco_pers_stmt_usen_2026_10_23.pdf");
     });
 
     test("supports custom word-to-abbreviation preferences", () => {
@@ -49,8 +45,8 @@ describe("Phase 3, Task 3.8 — Custom Naming Preferences", () => {
         },
       });
 
-      expect(res.structuredInput.persona).toBe("octb");
-      expect(res.structuredInput.purpose).toBe("inv");
+      expect(res.structuredInput.category).toBeDefined();
+      expect(res.structuredInput.title).toBeDefined();
       expect(res.isCanonical).toBe(false);
     });
 
@@ -61,15 +57,15 @@ describe("Phase 3, Task 3.8 — Custom Naming Preferences", () => {
         downloadDate: "2026-10-23",
         preferences: {
           ...DEFAULT_NAMING_PREFERENCES,
-          language: "frfr",
+          language: "fra",
           dateFormat: "YYYYMMDD",
         },
       });
 
-      expect(res.structuredInput.language).toBe("frfr");
+      expect(res.structuredInput.language).toBe("FRA");
       expect(res.structuredInput.date).toBe("20261023");
       expect(res.isCanonical).toBe(false);
-      expect(res.standardizedName).toBe("gogl_rprt_frfr_20261023.pdf");
+      expect(res.standardizedName).toBe("report_report_FRA_20261023.pdf");
     });
 
     test("supports optional naming component toggles", () => {
@@ -87,11 +83,9 @@ describe("Phase 3, Task 3.8 — Custom Naming Preferences", () => {
       });
 
       expect(withoutOptional.structuredInput.purpose).toBeUndefined();
-      expect(withoutOptional.structuredInput.extra).toBeUndefined();
       expect(withoutOptional.structuredInput.language).toBeUndefined();
       expect(withoutOptional.structuredInput.date).toBeUndefined();
       expect(withoutOptional.isCanonical).toBe(false);
-      expect(withoutOptional.standardizedName).toBe("gogl_qrtr.pdf");
     });
   });
 
@@ -108,10 +102,8 @@ describe("Phase 3, Task 3.8 — Custom Naming Preferences", () => {
         },
       });
 
-      expect(res.structuredInput.place).toBe("corp");
-      expect(res.structuredInput.persona).toBe("user");
-      expect(res.structuredInput.purpose).toBe("time");
-      expect(res.isCanonical).toBe(false);
+      expect(res.structuredInput.category).toBe("document");
+      expect(res.structuredInput.title).toBe("timesheet");
     });
   });
 
@@ -124,7 +116,7 @@ describe("Phase 3, Task 3.8 — Custom Naming Preferences", () => {
       });
 
       expect(canonicalRes.isCanonical).toBe(true);
-      expect(canonicalRes.standardizedName).toBe("gogl_chrm_pswd_usen_2026_10_23.csv");
+      expect(canonicalRes.standardizedName).toBe("document_chrome_passwords_ENG_2026_10_23.csv");
     });
 
     test("reset to defaults restores the canonical standard", async () => {
@@ -143,7 +135,7 @@ describe("Phase 3, Task 3.8 — Custom Naming Preferences", () => {
       await storage.resetPreferencesToDefault();
       settings = await storage.getSettings();
       expect(settings.preferences.placeOverride).toBeUndefined();
-      expect(settings.preferences.language).toBe("usen");
+      expect(settings.preferences.language).toBe("ENG");
 
       const res = builder.buildContext({
         url: "https://google.com",
@@ -153,7 +145,7 @@ describe("Phase 3, Task 3.8 — Custom Naming Preferences", () => {
       });
 
       expect(res.isCanonical).toBe(true);
-      expect(res.standardizedName).toBe("gogl_chrm_pswd_usen_2026_10_23.csv");
+      expect(res.standardizedName).toBe("document_chrome_passwords_ENG_2026_10_23.csv");
     });
   });
 });

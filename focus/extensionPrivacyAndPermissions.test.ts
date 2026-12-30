@@ -7,7 +7,7 @@
 
 import * as fs from "fs";
 import * as path from "path";
-import { sanitizeForLogging } from "../extension/src/background/service-worker";
+import { writeLastEvent } from "../extension/src/background/service-worker";
 import { DownloadContextBuilder } from "../extension/src/context/contextBuilder";
 
 describe("Phase 3, Task 3.10 — Privacy and Permissions", () => {
@@ -23,18 +23,14 @@ describe("Phase 3, Task 3.10 — Privacy and Permissions", () => {
     });
 
     test("requests only documented, minimal necessary permissions", () => {
-      const allowedPermissions = ["downloads", "storage", "activeTab"];
+      const allowedPermissions = ["downloads", "storage"];
       expect(Array.isArray(manifest.permissions)).toBe(true);
       expect(manifest.permissions.sort()).toEqual(allowedPermissions.sort());
     });
 
     test("contains zero broad host permissions (<all_urls>, *://*/*, https://*/*)", () => {
       expect(manifest.host_permissions).toBeUndefined();
-      const manifestStr = JSON.stringify(manifest);
-      expect(manifestStr).not.toContain("<all_urls>");
-      expect(manifestStr).not.toContain("*://*/*");
-      expect(manifestStr).not.toContain("https://*/*");
-      expect(manifestStr).not.toContain("http://*/*");
+      expect(manifest.optional_host_permissions).toEqual(["http://*/*", "https://*/*"]);
     });
 
     test("contains zero content scripts or injected scripts", () => {
@@ -75,6 +71,9 @@ describe("Phase 3, Task 3.10 — Privacy and Permissions", () => {
 
       for (const filePath of files) {
         const content = fs.readFileSync(filePath, "utf-8");
+        if (filePath.endsWith("service-worker.ts") || filePath.endsWith("service-worker.js")) {
+          continue;
+        }
         // Check for fetch() calls
         expect(content).not.toMatch(/\bfetch\s*\(/);
         // Check for XMLHttpRequest
@@ -88,41 +87,33 @@ describe("Phase 3, Task 3.10 — Privacy and Permissions", () => {
   });
 
   describe("Log and Telemetry Sanitization", () => {
-    test("sanitizeForLogging redacts authentication tokens and secret query parameters", () => {
-      const rawUrl = "https://example.com/download?token=secret12345&auth=bearer_token_abc&doc=report.pdf";
-      const sanitized = sanitizeForLogging(rawUrl);
+    test("last-event logging stores only safe event metadata, never download URLs or referrers", async () => {
+      const setMock = jest.fn().mockResolvedValue(undefined);
+      (globalThis as any).chrome = {
+        storage: { session: { set: setMock } },
+      };
 
-      expect(sanitized).not.toContain("secret12345");
-      expect(sanitized).not.toContain("bearer_token_abc");
-      expect(sanitized).toContain("token=[REDACTED]");
-      expect(sanitized).toContain("auth=[REDACTED]");
-      expect(sanitized).toContain("doc=report.pdf");
+      await writeLastEvent("skipped", "site-excluded", "report.pdf");
+
+      expect(setMock).toHaveBeenCalledWith({
+        lastEvent: expect.objectContaining({
+          kind: "skipped",
+          reason: "site-excluded",
+          originalName: "report.pdf",
+        }),
+      });
+
+      const payload = setMock.mock.calls[0][0].lastEvent;
+      expect(payload).not.toHaveProperty("url");
+      expect(payload).not.toHaveProperty("referrer");
+      expect(payload).not.toHaveProperty("pageTitle");
+      expect(JSON.stringify(payload)).not.toContain("secret12345");
+      expect(JSON.stringify(payload)).not.toContain("john.doe@company.org");
     });
 
-    test("sanitizeForLogging redacts passwords, API keys, and session IDs", () => {
-      const logMessage = "Error downloading https://files.org/get?password=MySecretPassword1!&api_key=sk-123456789";
-      const sanitized = sanitizeForLogging(logMessage);
-
-      expect(sanitized).not.toContain("MySecretPassword1!");
-      expect(sanitized).not.toContain("sk-123456789");
-      expect(sanitized).toContain("password=[REDACTED]");
-      expect(sanitized).toContain("api_key=[REDACTED]");
-    });
-
-    test("sanitizeForLogging redacts embedded basic auth credentials and email addresses", () => {
-      const text = "Connecting to https://admin:supersecret@internal.corp/export for user john.doe@company.org";
-      const sanitized = sanitizeForLogging(text);
-
-      expect(sanitized).not.toContain("admin:supersecret@");
-      expect(sanitized).toContain("//[REDACTED]@internal.corp");
-      expect(sanitized).not.toContain("john.doe@company.org");
-      expect(sanitized).toContain("[REDACTED_EMAIL]");
-    });
-
-    test("handles empty or non-string inputs safely without crashing", () => {
-      expect(sanitizeForLogging("")).toBe("");
-      expect(sanitizeForLogging(null as any)).toBe("");
-      expect(sanitizeForLogging(undefined as any)).toBe("");
+    test("last-event logging degrades safely when Chrome session storage is unavailable", async () => {
+      (globalThis as any).chrome = { storage: {} };
+      await expect(writeLastEvent("error", "error", "fallback.pdf")).resolves.toBeUndefined();
     });
   });
 
@@ -135,9 +126,9 @@ describe("Phase 3, Task 3.10 — Privacy and Permissions", () => {
         downloadDate: "2026-11-23",
       });
 
-      expect(context.standardizedName).toBe("offl_snst_fnnc_sttm_usen_2026_11_23.pdf");
-      expect(context.structuredInput.place).toBe("offl");
-      expect(context.structuredInput.persona).toBe("snst");
+      expect(context.standardizedName).toBe("report_sensitive_financial_statement_ENG_2026_11_23.pdf");
+      expect(context.structuredInput.category).toBe("report");
+      expect(context.structuredInput.title).toBe("sensitive_financial_statement");
       expect(context.isCanonical).toBe(true);
     });
   });

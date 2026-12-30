@@ -224,7 +224,8 @@ export class ExtensionStorageService {
    */
   public async getEffectiveModeForDomain(domain: string): Promise<"ask" | "auto" | "off"> {
     const settings = await this.getSettings();
-    if (settings.globalMode === "off") {
+    const globalMode = this.normalizeMode(settings.globalMode);
+    if (globalMode === "off") {
       return "off";
     }
 
@@ -241,7 +242,7 @@ export class ExtensionStorageService {
       return this.normalizeMode(settings.siteOverrides[cleanDomain].mode);
     }
 
-    return this.normalizeMode(settings.globalMode);
+    return globalMode;
   }
 
   /**

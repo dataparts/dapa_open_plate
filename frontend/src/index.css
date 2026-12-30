@@ -15,6 +15,10 @@
   --bg-card-solid: #FFFFFF;
   --bg-surface-subtle: #F0F4F8;
   --bg-surface-hover: #E8EEF5;
+  --surface-teal: #E8F7F4;
+  --surface-blue: #EDF5FC;
+  --surface-lavender: #F2EEFC;
+  --surface-neutral: #F5F7FA;
 
   /* Charcoal Sidebar Tokens */
   --sidebar-bg-top: #0F1318;
@@ -22,8 +26,8 @@
   --sidebar-border: rgba(255, 255, 255, 0.08);
   --sidebar-text: #E8EDF2;
   --sidebar-text-muted: #9AA5B1;
-  --sidebar-item-hover: rgba(255, 255, 255, 0.06);
-  --sidebar-item-active-bg: rgba(20, 184, 166, 0.14);
+  --sidebar-item-hover: rgba(255, 255, 255, 0.07);
+  --sidebar-item-active-bg: rgba(20, 184, 166, 0.17);
   --sidebar-item-active-bar: #14B8A6;
   --sidebar-item-active-text: #FFFFFF;
 
@@ -46,6 +50,7 @@
   --text-primary: #0F172A;
   --text-secondary: #475569;
   --text-muted: #94A3B8;
+  --text-placeholder: #64748B;
   --text-on-dark: #E8EDF2;
 
   /* Status Colors */
@@ -76,6 +81,7 @@
   /* Glassmorphism & Shadows */
   --glass-blur: blur(14px) saturate(140%);
   --shadow-soft: 0 4px 20px rgba(15, 42, 61, 0.05), 0 1px 3px rgba(15, 42, 61, 0.02);
+  --shadow-xs: 0 1px 3px rgba(15, 42, 61, 0.04);
   --shadow-lg: 0 12px 32px rgba(15, 42, 61, 0.08), 0 2px 6px rgba(15, 42, 61, 0.03);
   --shadow-sidebar: 4px 0 24px rgba(0, 0, 0, 0.25);
   --shadow-panel-right: -4px 0 24px rgba(15, 42, 61, 0.06);
@@ -121,8 +127,44 @@ html, body {
 
 /* Base Accessibility Focus Indicator */
 :focus-visible {
-  outline: 2px solid var(--accent-teal-bright);
+  outline: 2px solid var(--accent-teal-bright) !important;
   outline-offset: 2px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-placeholder);
+  opacity: 1;
+}
+
+/* Decoder and validator explanations use soft surfaces to separate the three roles. */
+.explainer-3col > div:nth-child(1) {
+  background-color: var(--surface-teal);
+  border-radius: var(--radius-control);
+  padding: 12px;
+}
+
+.explainer-3col > div:nth-child(2) {
+  background-color: var(--surface-blue);
+  border-radius: var(--radius-control);
+  padding: 12px;
+}
+
+.explainer-3col > div:nth-child(3) {
+  background-color: var(--surface-lavender);
+  border-radius: var(--radius-control);
+  padding: 12px;
+}
+
+/* Keep structured fields visually distinct from their white parent card. */
+.structured-grid-container input,
+.structured-grid-container select {
+  background-color: var(--surface-neutral) !important;
+}
+
+[role="dialog"] input,
+[role="dialog"] select {
+  background-color: var(--surface-neutral) !important;
 }
 
 button {

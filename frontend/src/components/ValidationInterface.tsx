@@ -168,7 +168,7 @@ export const ValidationInterface: React.FC = () => {
                   width: "100%",
                   minHeight: "52px",
                   borderRadius: "12px",
-                  backgroundColor: "var(--bg-workspace)",
+                  backgroundColor: "var(--surface-neutral)",
                   border: "1.5px solid var(--border-default)",
                   padding: inputName ? "0 40px 0 16px" : "0 16px",
                   fontSize: "15px",
@@ -352,7 +352,7 @@ export const ValidationInterface: React.FC = () => {
                   style={{
                     marginTop: "6px",
                     padding: "12px 16px",
-                    backgroundColor: "rgba(255, 255, 255, 0.6)",
+                    backgroundColor: "var(--surface-neutral)",
                     borderRadius: "var(--radius-sm)",
                     border: "1px solid rgba(16, 185, 129, 0.2)",
                     fontSize: "12.5px",

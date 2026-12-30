@@ -17,7 +17,7 @@ export const TransformationInspector: React.FC<TransformationInspectorProps> = (
     <div
       style={{
         marginTop: "14px",
-        borderRadius: "var(--radius-md)",
+        borderRadius: "var(--radius-control)",
         border: "1px solid var(--border-default)",
         backgroundColor: "var(--bg-surface-subtle)",
         overflow: "hidden",
@@ -39,7 +39,7 @@ export const TransformationInspector: React.FC<TransformationInspectorProps> = (
           textAlign: "left",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--accent-blue)", fontWeight: 600 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "var(--accent-cyan)", fontWeight: 600 }}>
           <ListTree className="w-4 h-4" />
           <span>Transformation Inspector (Engine Trace)</span>
         </div>
@@ -80,9 +80,9 @@ export const TransformationInspector: React.FC<TransformationInspectorProps> = (
                       fontWeight: 700,
                       padding: "2px 8px",
                       borderRadius: "4px",
-                      backgroundColor: "var(--bg-highlight)",
+                      backgroundColor: "var(--surface-blue)",
                       border: "1px solid var(--border-default)",
-                      color: "var(--accent-blue)",
+                      color: "var(--accent-cyan)",
                     }}
                   >
                     {step.outputSegment}

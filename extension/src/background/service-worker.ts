@@ -74,7 +74,7 @@ function ensureKeepAlive() {
  * Write a skip/error event to session storage so the popup can display it.
  * Never stores URL, referrer, or page title.
  */
-async function writeLastEvent(
+export async function writeLastEvent(
   kind: "skipped" | "error",
   reason: string,
   originalName: string

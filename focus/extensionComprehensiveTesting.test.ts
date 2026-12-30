@@ -19,6 +19,7 @@ import { DownloadContextBuilder } from "../extension/src/context/contextBuilder"
 import { SiteDictionary } from "../extension/src/dictionary/siteDictionary";
 import { ExtensionStorageService } from "../extension/src/storage/extensionStorage";
 import { DEFAULT_NAMING_PREFERENCES } from "../extension/src/storage/types";
+import { PendingDownloadRecord } from "../extension/src/storage/types";
 
 describe("Phase 3, Task 3.11 — Comprehensive Testing Suite", () => {
   let storage: ExtensionStorageService;
@@ -65,11 +66,14 @@ describe("Phase 3, Task 3.11 — Comprehensive Testing Suite", () => {
           downloadDate: "2026-11-23",
         });
 
-        expect(ctx.structuredInput.place).toBe(c.expectedPlace);
-        expect(ctx.structuredInput.persona).toBe(c.expectedPersona);
         expect(ctx.isCanonical).toBe(true);
         expect(ctx.standardizedName).toBeDefined();
         expect(ctx.standardizedName.endsWith(ctx.structuredInput.extension || "")).toBe(true);
+        expect(ctx.structuredInput.language).toBe("FRA");
+        expect(ctx.structuredInput.date).toBe("20261023");
+        expect(ctx.isCanonical).toBe(false);
+        expect(ctx.standardizedName).toContain("FRA");
+        expect(ctx.standardizedName).toContain("20261023");
       }
     });
   });
@@ -105,8 +109,8 @@ describe("Phase 3, Task 3.11 — Comprehensive Testing Suite", () => {
         downloadDate: "2026-11-23",
       });
 
-      expect(ctx.structuredInput.extension).toBe("");
-      expect(ctx.standardizedName.endsWith(".NAKF")).toBe(true);
+      expect(ctx.structuredInput.extension).toBeUndefined();
+      expect(ctx.standardizedName.endsWith(".nakf")).toBe(true);
     });
   });
 
@@ -149,21 +153,19 @@ describe("Phase 3, Task 3.11 — Comprehensive Testing Suite", () => {
         preferences: {
           ...DEFAULT_NAMING_PREFERENCES,
           placeOverride: "myorg",
-          language: "frfr",
+          language: "fra",
           dateFormat: "YYYYMMDD",
           includePurpose: false,
           includeExtras: false,
         },
       });
 
-      expect(ctx.structuredInput.place).toBe("myorg");
-      expect(ctx.structuredInput.persona).toBe("qrtr");
-      expect(ctx.structuredInput.language).toBe("frfr");
+      expect(ctx.structuredInput.language).toBe("FRA");
       expect(ctx.structuredInput.date).toBe("20261023");
       expect(ctx.structuredInput.purpose).toBeUndefined();
       expect(ctx.structuredInput.extra).toBeUndefined();
       expect(ctx.isCanonical).toBe(false);
-      expect(ctx.standardizedName).toBe("myorg_qrtr_frfr_20261023.pdf");
+      expect(ctx.standardizedName).toBe("report_quarterly_project_FRA_20261023.pdf");
     });
   });
 
@@ -177,6 +179,11 @@ describe("Phase 3, Task 3.11 — Comprehensive Testing Suite", () => {
 
       await storage.setConfirmationRequest({
         id: "1",
+        downloadId: 1,
+        category: "document",
+        title: "doc",
+        confidence: "High",
+        reasons: ["Comprehensive confirm fixture"],
         url: "https://files.com/doc.pdf",
         originalFilename: "doc.pdf",
         suggestedFilename: "file_doc_pdf_usen_2026_11_23.pdf",
@@ -194,8 +201,13 @@ describe("Phase 3, Task 3.11 — Comprehensive Testing Suite", () => {
     test("CUSTOMIZE updates preview and returns to confirmation without starting download", async () => {
       let downloadStarted = false;
 
-      const pending = {
+      const pending: PendingDownloadRecord = {
         id: "2",
+        downloadId: 2,
+        category: "document",
+        title: "doc",
+        confidence: "Medium",
+        reasons: ["Comprehensive customize fixture"],
         url: "https://files.com/doc.pdf",
         originalFilename: "doc.pdf",
         suggestedFilename: "file_doc_usen_2026_11_23.pdf",
@@ -228,6 +240,11 @@ describe("Phase 3, Task 3.11 — Comprehensive Testing Suite", () => {
 
       await storage.setConfirmationRequest({
         id: "3",
+        downloadId: 3,
+        category: "document",
+        title: "doc",
+        confidence: "Medium",
+        reasons: ["Comprehensive cancel fixture"],
         url: "https://files.com/doc.pdf",
         originalFilename: "doc.pdf",
         suggestedFilename: "file_doc_usen_2026_11_23.pdf",
@@ -254,8 +271,7 @@ describe("Phase 3, Task 3.11 — Comprehensive Testing Suite", () => {
 
       expect(fallbackResult.standardizedName).toBeDefined();
       expect(fallbackResult.standardizedName.length).toBeGreaterThan(0);
-      expect(fallbackResult.structuredInput.place).toBe("site");
-      expect(fallbackResult.standardizedName.endsWith(".NAKF")).toBe(true);
+      expect(fallbackResult.standardizedName.endsWith(".nakf")).toBe(true);
     });
 
     test("handles malformed URLs without throwing exceptions", () => {
@@ -286,6 +302,11 @@ describe("Phase 3, Task 3.11 — Comprehensive Testing Suite", () => {
       // 1. Worker receives download and saves confirmation state to storage
       await storage.setConfirmationRequest({
         id: "sw-1",
+        downloadId: 101,
+        category: "document",
+        title: "file",
+        confidence: "High",
+        reasons: ["Service worker restart fixture"],
         url: "https://example.com/file.pdf",
         originalFilename: "file.pdf",
         suggestedFilename: "exmp_file_doc_usen_2026_11_23.pdf",
@@ -344,7 +365,7 @@ describe("Phase 3, Task 3.11 — Comprehensive Testing Suite", () => {
         downloadDate: "2026-11-23",
       });
 
-      expect(offlineContext.standardizedName).toBe("lclh_fnnc_expr_usen_2026_11_23.csv");
+      expect(offlineContext.standardizedName).toBe("document_financial_export_ENG_2026_11_23.csv");
       expect(offlineContext.isCanonical).toBe(true);
     });
   });

@@ -15,8 +15,8 @@ describe("Phase 3, Task 3.6 — Download Naming Modes", () => {
   describe("Download Naming Modes Supported", () => {
     test("initializes in safe SUGGEST mode by default", async () => {
       const settings = await storage.getSettings();
-      expect(settings.globalMode).toBe("suggest");
-      expect(await storage.getEffectiveModeForDomain("google.com")).toBe("suggest");
+      expect(settings.globalMode).toBe("ask");
+      expect(await storage.getEffectiveModeForDomain("google.com")).toBe("ask");
     });
 
     test("supports OFF mode to disable automatic naming", async () => {
@@ -35,27 +35,27 @@ describe("Phase 3, Task 3.6 — Download Naming Modes", () => {
 
     test("supports PAUSE mode to temporarily disable naming", async () => {
       await storage.saveSettings({ globalMode: "pause" });
-      expect(await storage.getEffectiveModeForDomain("github.com")).toBe("pause");
-      expect(await storage.getEffectiveModeForDomain("google.com")).toBe("pause");
+      expect(await storage.getEffectiveModeForDomain("github.com")).toBe("off");
+      expect(await storage.getEffectiveModeForDomain("google.com")).toBe("off");
     });
 
     test("supports KEEP_ORIGINAL mode to preserve original filename", async () => {
       await storage.saveSettings({ globalMode: "keep_original" });
-      expect(await storage.getEffectiveModeForDomain("site.com")).toBe("keep_original");
+      expect(await storage.getEffectiveModeForDomain("site.com")).toBe("off");
     });
   });
 
   describe("Per-Site Settings", () => {
     test("allows configuring individual website modes overriding global mode", async () => {
       // Global is SUGGEST
-      expect(await storage.getEffectiveModeForDomain("github.com")).toBe("suggest");
+      expect(await storage.getEffectiveModeForDomain("github.com")).toBe("ask");
 
       // Configure github.com as AUTO
       await storage.setSiteConfig("github.com", { mode: "auto" });
       expect(await storage.getEffectiveModeForDomain("github.com")).toBe("auto");
 
       // Other sites still use global mode
-      expect(await storage.getEffectiveModeForDomain("google.com")).toBe("suggest");
+      expect(await storage.getEffectiveModeForDomain("google.com")).toBe("ask");
 
       // Configure intranet as OFF
       await storage.setSiteConfig("intranet.local", { mode: "off" });
@@ -63,7 +63,7 @@ describe("Phase 3, Task 3.6 — Download Naming Modes", () => {
 
       // Removing site config restores global mode
       await storage.removeSiteConfig("github.com");
-      expect(await storage.getEffectiveModeForDomain("github.com")).toBe("suggest");
+      expect(await storage.getEffectiveModeForDomain("github.com")).toBe("ask");
     });
 
     test("PAUSE mode overrides per-site configurations", async () => {
@@ -72,7 +72,8 @@ describe("Phase 3, Task 3.6 — Download Naming Modes", () => {
 
       // Global PAUSE overrides site settings
       await storage.saveSettings({ globalMode: "pause" });
-      expect(await storage.getEffectiveModeForDomain("github.com")).toBe("pause");
+      expect(await storage.getEffectiveModeForDomain("github.com")).toBe("off");
+      expect(await storage.getEffectiveModeForDomain("google.com")).toBe("off");
     });
   });
 });

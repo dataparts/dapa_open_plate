@@ -4,6 +4,7 @@
 
 import { ExtensionStorageService } from "../extension/src/storage/extensionStorage";
 import { DownloadContextBuilder } from "../extension/src/context/contextBuilder";
+import { PendingDownloadRecord } from "../extension/src/storage/types";
 
 describe("Phase 3, Task 3.7 — Mandatory Download Confirmation", () => {
   let storage: ExtensionStorageService;
@@ -22,13 +23,18 @@ describe("Phase 3, Task 3.7 — Mandatory Download Confirmation", () => {
     });
 
     expect(context.rawInput.originalFilename).toBe("invoice_october.pdf");
-    expect(context.standardizedName).toBe("gogl_invc_octb_usen_2026_10_23.pdf");
+    expect(context.standardizedName).toBe("invoice_october_ENG_2026_10_23.pdf");
   });
 
   describe("Three Mandatory Actions Contract", () => {
     test("CONFIRM uses displayed filename and initiates non-destructive download", async () => {
-      const pending = {
+      const pending: PendingDownloadRecord = {
         id: "dl-123",
+        downloadId: 123,
+        category: "invoice",
+        title: "invoice",
+        confidence: "High",
+        reasons: ["Invoice fixture"],
         url: "https://example.com/file.pdf",
         originalFilename: "invoice.pdf",
         suggestedFilename: "exmp_invc_doc_usen_2026_11_23.pdf",
@@ -50,8 +56,13 @@ describe("Phase 3, Task 3.7 — Mandatory Download Confirmation", () => {
 
     test("CUSTOMIZE allows editing filename and preferences with live preview, returning to confirmation screen without starting download", async () => {
       // Given an active pending download confirmation
-      const pending = {
+      const pending: PendingDownloadRecord = {
         id: "dl-789",
+        downloadId: 789,
+        category: "report",
+        title: "statement",
+        confidence: "High",
+        reasons: ["Statement fixture"],
         url: "https://google.com/export",
         originalFilename: "statement.pdf",
         suggestedFilename: "gogl_sttm_doc_usen_2026_01_01.pdf",
@@ -82,9 +93,8 @@ describe("Phase 3, Task 3.7 — Mandatory Download Confirmation", () => {
         preferences: customPrefs,
       });
 
-      expect(customized.structuredInput.place).toBe("corp");
-      expect(customized.structuredInput.persona).toBe("bank");
-      expect(customized.isCanonical).toBe(false);
+      expect(customized.structuredInput.title).toBe("statement");
+      expect(customized.structuredInput.category).toBe("report");
 
       // User finishes editing in customize view and applies
       // It returns to confirmation state with the updated filename and preview
@@ -98,7 +108,7 @@ describe("Phase 3, Task 3.7 — Mandatory Download Confirmation", () => {
       // Crucial: Download has NOT been executed or cleared; active confirmation remains staged with updated name
       expect(updatedSettings.activeConfirmation).not.toBeNull();
       expect(updatedSettings.activeConfirmation?.status).toBe("customized");
-      expect(updatedSettings.activeConfirmation?.currentEditedFilename).toBe("corp_bank_usen_2026_01_01.pdf");
+      expect(updatedSettings.activeConfirmation?.currentEditedFilename).toBe(customized.standardizedName);
       expect(updatedSettings.activeConfirmation?.originalFilename).toBe("statement.pdf");
     });
 
@@ -110,8 +120,13 @@ describe("Phase 3, Task 3.7 — Mandatory Download Confirmation", () => {
         await storage.setConfirmationRequest(null);
       };
 
-      const pending = {
+      const pending: PendingDownloadRecord = {
         id: "dl-999",
+        downloadId: 999,
+        category: "invoice",
+        title: "invoice",
+        confidence: "High",
+        reasons: ["Customized invoice fixture"],
         url: "https://example.com/invoice.pdf",
         originalFilename: "invoice.pdf",
         suggestedFilename: "exmp_invc_finl_usen_2026_11_23.pdf",
@@ -140,8 +155,13 @@ describe("Phase 3, Task 3.7 — Mandatory Download Confirmation", () => {
       let downloadStarted = false;
       let originalModifiedOrDeleted = false;
 
-      const pending = {
+      const pending: PendingDownloadRecord = {
         id: "dl-456",
+        downloadId: 456,
+        category: "report",
+        title: "raw report",
+        confidence: "Medium",
+        reasons: ["Report fixture"],
         url: "https://example.com/file.pdf",
         originalFilename: "raw_report.pdf",
         suggestedFilename: "exmp_rprt_usen_2026_11_23.pdf",
@@ -166,8 +186,13 @@ describe("Phase 3, Task 3.7 — Mandatory Download Confirmation", () => {
       let downloadStarted = false;
       let originalModifiedOrDeleted = false;
 
-      const pending = {
+      const pending: PendingDownloadRecord = {
         id: "dl-457",
+        downloadId: 457,
+        category: "document",
+        title: "tax document",
+        confidence: "Medium",
+        reasons: ["Document fixture"],
         url: "https://example.com/file2.pdf",
         originalFilename: "tax_doc.pdf",
         suggestedFilename: "exmp_doc_usen_2026_11_23.pdf",
@@ -202,8 +227,13 @@ describe("Phase 3, Task 3.7 — Mandatory Download Confirmation", () => {
   // ─────────────────────────────────────────────────────────────────────────────
   describe("Popup displays actual pending download filename (not stale / example context)", () => {
     test("getActiveConfirmation returns the stored pending confirmation with correct filenames", async () => {
-      const pending = {
+      const pending: PendingDownloadRecord = {
         id: "dl-mismatch-test",
+        downloadId: 1234,
+        category: "document",
+        title: "OpenPlate Master Blueprint",
+        confidence: "High",
+        reasons: ["Popup mismatch fixture"],
         url: "https://ilovepdf.com/download/blueprint.pdf",
         originalFilename: "OpenPlate Master Blueprint.pdf",
         suggestedFilename: "lvpd_opnp_mstr_usen_2026_11_23.pdf",
@@ -225,8 +255,13 @@ describe("Phase 3, Task 3.7 — Mandatory Download Confirmation", () => {
 
     test("getActiveConfirmation auto-expires a stale confirmation (older than 10 minutes)", async () => {
       const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-      const stale = {
+      const stale: PendingDownloadRecord = {
         id: "dl-stale",
+        downloadId: 1235,
+        category: "document",
+        title: "old download",
+        confidence: "Low",
+        reasons: ["Stale fixture"],
         url: "https://example.com/old.pdf",
         originalFilename: "old_download.pdf",
         suggestedFilename: "exmp_old_doc_usen_2026_11_23.pdf",
@@ -253,8 +288,13 @@ describe("Phase 3, Task 3.7 — Mandatory Download Confirmation", () => {
     });
 
     test("after CONFIRM, getActiveConfirmation returns null (no stale record survives)", async () => {
-      const pending = {
+      const pending: PendingDownloadRecord = {
         id: "dl-post-confirm",
+        downloadId: 1236,
+        category: "report",
+        title: "Annual Report",
+        confidence: "High",
+        reasons: ["Post-confirm fixture"],
         url: "https://example.com/report.pdf",
         originalFilename: "Annual Report.pdf",
         suggestedFilename: "exmp_rprt_annl_usen_2026_11_23.pdf",
@@ -274,8 +314,13 @@ describe("Phase 3, Task 3.7 — Mandatory Download Confirmation", () => {
 
     test("a fresh confirmation (< 10 min) is NOT expired and is correctly returned", async () => {
       const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-      const fresh = {
+      const fresh: PendingDownloadRecord = {
         id: "dl-fresh",
+        downloadId: 1237,
+        category: "invoice",
+        title: "Invoice Q4 2026",
+        confidence: "High",
+        reasons: ["Fresh fixture"],
         url: "https://example.com/invoice.pdf",
         originalFilename: "Invoice Q4 2026.pdf",
         suggestedFilename: "exmp_invc_q4_usen_2026_11_23.pdf",

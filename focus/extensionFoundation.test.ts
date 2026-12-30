@@ -21,7 +21,6 @@ describe("Phase 3, Task 3.2 — Extension Foundation", () => {
       expect(manifest.version).toBe("1.0.0");
       expect(manifest.permissions).toContain("downloads");
       expect(manifest.permissions).toContain("storage");
-      expect(manifest.permissions).toContain("activeTab");
 
       expect(manifest.background).toBeDefined();
       expect(manifest.background.service_worker).toBeDefined();
@@ -70,8 +69,8 @@ describe("Phase 3, Task 3.2 — Extension Foundation", () => {
       expect(updated.customSites["custom.org"]).toBe("corg");
     });
 
-    test("records history items and caps at 50 records", async () => {
-      for (let i = 0; i < 55; i++) {
+    test("records history items and caps at 100 records", async () => {
+      for (let i = 0; i < 105; i++) {
         await storage.recordStandardization({
           rawName: `file_${i}.pdf`,
           standardizedName: `site_user_doc_usen_2026_01_01_${i}.pdf`,
@@ -82,8 +81,8 @@ describe("Phase 3, Task 3.2 — Extension Foundation", () => {
       }
 
       const settings = await storage.getSettings();
-      expect(settings.recentStandardizations.length).toBe(50);
-      expect(settings.recentStandardizations[0].rawName).toBe("file_54.pdf");
+      expect(settings.recentStandardizations.length).toBe(100);
+      expect(settings.recentStandardizations[0].rawName).toBe("file_104.pdf");
 
       await storage.clearHistory();
       const cleared = await storage.getSettings();
