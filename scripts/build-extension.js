@@ -168,7 +168,7 @@ processDirectory(DIST_DIR);
 // =============================================================================
 // DEV-only stable RSA-2048 SPKI DER base64 key (generated via Node crypto.generateKeyPairSync("rsa", { modulusLength: 2048 }))
 // Keeps unpacked extension ID stable during local development; stripped from production builds.
-const DEV_MANIFEST_KEY =
+const DEV_MANIFEST_KEY = // gitleaks:allow -- fixed RSA public key for the development extension manifest
   "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA5Lh/FGG7oE1Mv3prHhxQMtHflDEDYNuUUR3yP6078crHvy0ixy+jbaYPylKLHwUhUMxjx6jwLW3P8mKb9P8O9yFolkUyiFyFEj3kmdx4pvla8t6vPDKOeY3bIcs4kToG5Pc7J/C6FiDmnrytAHD7wPDzfU3DHP2Y8hspcOTfSwcYg92wRdpUutY244loxE92e9BDUYTl1oo8PPBE7kLkxCbRstI3OREWrP6JSWtP8iUeIAjDIflMqwFGPs1B+WQ+6Xq9bZbTwe1YxbUxbtuJngHOWD4wOKbDIFkZX4KcILtgRE2X0JvSOf4cTVXmd3godWXjmSaj5gQXc+Ys8jqHYQIDAQAB";
 
 (function patchManifest() {

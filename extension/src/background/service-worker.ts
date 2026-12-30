@@ -57,8 +57,7 @@ function ensureKeepAlive() {
   if (keepAliveTimer) return;
   keepAliveTimer = setInterval(async () => {
     if (activePendingMap.size === 0) {
-      clearInterval(keepAliveTimer!);
-      keepAliveTimer = null;
+      stopKeepAliveIfIdle();
       return;
     }
     try {
@@ -68,6 +67,12 @@ function ensureKeepAlive() {
       // ignore
     }
   }, 15000);
+}
+
+function stopKeepAliveIfIdle(): void {
+  if (activePendingMap.size > 0 || keepAliveTimer === null) return;
+  clearInterval(keepAliveTimer);
+  keepAliveTimer = null;
 }
 
 /**
@@ -190,6 +195,7 @@ function removeBatchReference(site: string, downloadId: number): void {
 async function cancelPendingDownload(pending: PendingActiveItem, reason: "timeout-cancelled" | "cancelled"): Promise<void> {
   if (pending.timer) clearTimeout(pending.timer);
   activePendingMap.delete(pending.id);
+  stopKeepAliveIfIdle();
   removeBatchReference(pending.site, pending.id);
   await extensionStorage.setPendingDownload(pending.id, null);
   await updateActionBadge(activePendingMap.size);
@@ -208,6 +214,7 @@ async function cancelPendingDownload(pending: PendingActiveItem, reason: "timeou
 async function handleTimeout(pending: PendingActiveItem): Promise<void> {
   if (pending.fallbackAction === "rename") {
     activePendingMap.delete(pending.id);
+    stopKeepAliveIfIdle();
     removeBatchReference(pending.site, pending.id);
     await extensionStorage.setPendingDownload(pending.id, null);
     await updateActionBadge(activePendingMap.size);
@@ -623,6 +630,7 @@ if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
             if (pending) {
               if (pending.timer) clearTimeout(pending.timer);
               activePendingMap.delete(numId);
+              stopKeepAliveIfIdle();
               await extensionStorage.setPendingDownload(numId, null);
               await updateActionBadge(activePendingMap.size);
 
@@ -656,6 +664,7 @@ if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
             if (pending) {
               if (pending.timer) clearTimeout(pending.timer);
               activePendingMap.delete(numId);
+              stopKeepAliveIfIdle();
               removeBatchReference(pending.site, numId);
               await extensionStorage.setPendingDownload(numId, null);
               await updateActionBadge(activePendingMap.size);
@@ -720,6 +729,7 @@ if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
               if (p) {
                 if (p.timer) clearTimeout(p.timer);
                 activePendingMap.delete(bid);
+                stopKeepAliveIfIdle();
                 await extensionStorage.setPendingDownload(bid, null);
                 p.suggest({ filename: safeName, conflictAction: "uniquify" });
               }

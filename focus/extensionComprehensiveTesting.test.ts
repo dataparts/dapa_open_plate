@@ -36,26 +36,26 @@ describe("Phase 3, Task 3.11 — Comprehensive Testing Suite", () => {
         {
           url: "https://github.com/org/repo/archive.zip",
           name: "release_notes.pdf",
-          expectedPlace: "gthb",
-          expectedPersona: "rls",
+          expectedSiteCode: "gthb",
+          expectedName: "document_release_notes_ENG_2026_11_23.pdf",
         },
         {
           url: "https://google.com/finance",
           name: "bank_statement.pdf",
-          expectedPlace: "gogl",
-          expectedPersona: "bank",
+          expectedSiteCode: "gogl",
+          expectedName: "report_bank_statement_ENG_2026_11_23.pdf",
         },
         {
           url: "https://amazon.com/orders",
           name: "order_invoice.pdf",
-          expectedPlace: "amzn",
-          expectedPersona: "ordr",
+          expectedSiteCode: "amzn",
+          expectedName: "invoice_order_ENG_2026_11_23.pdf",
         },
         {
           url: "https://en.wikipedia.org/wiki/File:Apollo_11.jpg",
           name: "apollo_diagram.png",
-          expectedPlace: "wkpd",
-          expectedPersona: "apll",
+          expectedSiteCode: "wkpd",
+          expectedName: "image_apollo_diagram_ENG_2026_11_23.png",
         },
       ];
 
@@ -66,14 +66,11 @@ describe("Phase 3, Task 3.11 — Comprehensive Testing Suite", () => {
           downloadDate: "2026-11-23",
         });
 
+        expect(ctx.domainResolution.placeCode).toBe(c.expectedSiteCode);
+        expect(ctx.structuredInput.language).toBe("ENG");
+        expect(ctx.structuredInput.date).toBe("2026_11_23");
         expect(ctx.isCanonical).toBe(true);
-        expect(ctx.standardizedName).toBeDefined();
-        expect(ctx.standardizedName.endsWith(ctx.structuredInput.extension || "")).toBe(true);
-        expect(ctx.structuredInput.language).toBe("FRA");
-        expect(ctx.structuredInput.date).toBe("20261023");
-        expect(ctx.isCanonical).toBe(false);
-        expect(ctx.standardizedName).toContain("FRA");
-        expect(ctx.standardizedName).toContain("20261023");
+        expect(ctx.standardizedName).toBe(c.expectedName);
       }
     });
   });
@@ -130,17 +127,20 @@ describe("Phase 3, Task 3.11 — Comprehensive Testing Suite", () => {
       expect(resolution.placeCode.length).toBeGreaterThanOrEqual(3);
     });
 
-    test("applies consonant reduction fallback to unknown document categories", () => {
+    test("preserves full title words in Spec 3.0 output for unknown document categories", () => {
       const ctx = builder.buildContext({
         url: "https://example.com",
         originalFilename: "quarterly_budget_projection.xlsx",
         downloadDate: "2026-11-23",
       });
 
-      expect(ctx.structuredInput.persona).toBe("qrtr");
-      expect(ctx.structuredInput.purpose).toBe("bdgt");
-      expect(ctx.structuredInput.extra).toEqual(["prjc"]);
+      expect(ctx.structuredInput.category).toBe("document");
+      expect(ctx.structuredInput.title).toBe("quarterly_budget_projection");
+      expect(ctx.structuredInput.language).toBe("ENG");
+      expect(ctx.structuredInput.date).toBe("2026_11_23");
+      expect(ctx.structuredInput.extension).toBe(".xlsx");
       expect(ctx.isCanonical).toBe(true);
+      expect(ctx.standardizedName).toBe("document_quarterly_budget_projection_ENG_2026_11_23.xlsx");
     });
   });
 

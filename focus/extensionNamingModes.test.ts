@@ -33,14 +33,16 @@ describe("Phase 3, Task 3.6 — Download Naming Modes", () => {
       expect(await storage.getEffectiveModeForDomain("example.com")).toBe("auto");
     });
 
-    test("supports PAUSE mode to temporarily disable naming", async () => {
+    test("normalizes the legacy PAUSE alias to Off", async () => {
       await storage.saveSettings({ globalMode: "pause" });
+      expect((await storage.getSettings()).globalMode).toBe("off");
       expect(await storage.getEffectiveModeForDomain("github.com")).toBe("off");
       expect(await storage.getEffectiveModeForDomain("google.com")).toBe("off");
     });
 
-    test("supports KEEP_ORIGINAL mode to preserve original filename", async () => {
+    test("normalizes the legacy KEEP_ORIGINAL alias to Off", async () => {
       await storage.saveSettings({ globalMode: "keep_original" });
+      expect((await storage.getSettings()).globalMode).toBe("off");
       expect(await storage.getEffectiveModeForDomain("site.com")).toBe("off");
     });
   });
@@ -66,7 +68,7 @@ describe("Phase 3, Task 3.6 — Download Naming Modes", () => {
       expect(await storage.getEffectiveModeForDomain("github.com")).toBe("ask");
     });
 
-    test("PAUSE mode overrides per-site configurations", async () => {
+    test("legacy PAUSE alias resolves to Off over per-site configurations", async () => {
       await storage.setSiteConfig("github.com", { mode: "auto" });
       expect(await storage.getEffectiveModeForDomain("github.com")).toBe("auto");
 

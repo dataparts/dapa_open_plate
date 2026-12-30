@@ -76,6 +76,7 @@ export class ExtensionStorageService {
     if (!this.hasChromeStorage()) {
       return {
         ...this.inMemoryFallback,
+        globalMode: this.normalizeMode(this.inMemoryFallback.globalMode),
         preferences: {
           ...this.inMemoryFallback.preferences,
           customAbbreviations: { ...this.inMemoryFallback.preferences.customAbbreviations },
@@ -139,7 +140,10 @@ export class ExtensionStorageService {
         lastSyncTimestamp: localData.lastSyncTimestamp || undefined,
       };
     } catch {
-      return { ...this.inMemoryFallback };
+      return {
+        ...this.inMemoryFallback,
+        globalMode: this.normalizeMode(this.inMemoryFallback.globalMode),
+      };
     }
   }
 

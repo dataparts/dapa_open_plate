@@ -300,6 +300,7 @@ describe("OpenPlate Download Handler: Guaranteed suggest() Invocation", () => {
 
   test("9. Mode: Ask -> User CANCEL_DOWNLOAD calls suggest exactly once with original name", async () => {
     await extensionStorage.saveSettings({ globalMode: "ask" });
+    const clearIntervalSpy = jest.spyOn(global, "clearInterval");
 
     const suggest = jest.fn();
     const item = {
@@ -331,6 +332,8 @@ describe("OpenPlate Download Handler: Guaranteed suggest() Invocation", () => {
       filename: "custom_notes.txt",
       conflictAction: "uniquify",
     });
+    expect(clearIntervalSpy).toHaveBeenCalled();
+    clearIntervalSpy.mockRestore();
   });
 
   test("10. Mode: Ask -> Timeout cancels download instead of silently downloading original", async () => {

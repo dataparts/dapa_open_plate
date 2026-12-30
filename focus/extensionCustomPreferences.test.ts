@@ -16,7 +16,7 @@ describe("Phase 3, Task 3.8 — Custom Naming Preferences", () => {
   });
 
   describe("Custom Component Overrides", () => {
-    test("supports Place, Persona, and Purpose naming preferences", () => {
+    test("keeps Spec 3.0 output canonical when legacy component preferences are present", () => {
       const res = builder.buildContext({
         url: "https://google.com",
         originalFilename: "statement.pdf",
@@ -29,7 +29,12 @@ describe("Phase 3, Task 3.8 — Custom Naming Preferences", () => {
         },
       });
 
-      expect(res.isCanonical).toBe(false);
+      expect(res.structuredInput.category).toBe("report");
+      expect(res.structuredInput.title).toBe("statement");
+      expect(res.structuredInput.language).toBe("ENG");
+      expect(res.structuredInput.date).toBe("2026_10_23");
+      expect(res.isCanonical).toBe(true);
+      expect(res.standardizedName).toBe("report_statement_ENG_2026_10_23.pdf");
     });
 
     test("supports custom word-to-abbreviation preferences", () => {

@@ -38,10 +38,14 @@ describe("Part 2: Frontend OTP, Google Sign-In, Docs, and Brand Logo Integration
     expect(authModal).not.toContain("window.prompt");
   });
 
-  test("DocsModal, README.md, and .env.example document email OTP and Google Sign-In accurately", () => {
+  test("DocsModal and .env.example document authentication while README keeps browser credentials private", () => {
     const docsModal = fs.readFileSync(path.join(SRC_DIR, "components/DocsModal.tsx"), "utf-8");
     expect(docsModal).toContain("OpenPlate Email Registration (OTP Verified)");
     expect(docsModal).toContain("Continue with Google");
+
+    const authRouter = fs.readFileSync(path.resolve(__dirname, "../src/auth/authRouter.ts"), "utf-8");
+    expect(authRouter).toContain('router.post("/api/v1/auth/otp/request"');
+    expect(authRouter).toContain('router.post("/api/v1/auth/google"');
 
     const envExample = fs.readFileSync(path.resolve(__dirname, "../.env.example"), "utf-8");
     expect(envExample).toContain("EMAIL_FROM=");
@@ -49,7 +53,7 @@ describe("Part 2: Frontend OTP, Google Sign-In, Docs, and Brand Logo Integration
     expect(envExample).toContain("GOOGLE_CLIENT_ID=");
 
     const readme = fs.readFileSync(path.resolve(__dirname, "../README.md"), "utf-8");
-    expect(readme).toContain("/api/v1/auth/otp/request");
-    expect(readme).toContain("/api/v1/auth/google");
+    expect(readme).toContain("Do not put credentials or secrets in frontend environment variables.");
+    expect(readme).not.toContain("GOOGLE_CLIENT_SECRET");
   });
 });
