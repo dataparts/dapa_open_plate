@@ -1,3 +1,5 @@
+<div align="center">
+
 # OpenPlate
 
 ### Universal File Naming Standard & API
@@ -11,6 +13,8 @@ It transforms human-readable file descriptions into structured, predictable, and
 OpenPlate is designed to make file naming systematic rather than subjective — providing a consistent naming structure that can be adopted across software systems, organizational workflows, and digital environments.
 
 **Explore OpenPlate · Rename Files · Developer API · Documentation**
+
+</div>
 
 ---
 
@@ -1326,7 +1330,7 @@ See the [`LICENSE`](LICENSE) file for the complete license terms.
 
 ## Project
 
-**OpenPlate - Universal File Naming Standard & API**
+**OpenPlate — Universal File Naming Standard & API**
 
 A standardized approach to file naming, built for consistent digital organization, developer integration, and automated workflows.
 
