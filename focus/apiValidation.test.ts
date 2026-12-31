@@ -12,6 +12,101 @@ describe("PR #3: API Validation and Error Handling", () => {
         jest.restoreAllMocks();
     });
 
+    test("sets secure HTTP headers via Helmet", async () => {
+        const res = await request(app)
+            .get("/health");
+
+        expect(res.status).toBe(200);
+        expect(res.headers["x-frame-options"]).toBe("SAMEORIGIN");
+        expect(res.headers["x-content-type-options"]).toBe("nosniff");
+        expect(res.headers["x-dns-prefetch-control"]).toBe("off");
+    });
+
+    test("allows configured local origins but blocks arbitrary origins", async () => {
+        const allowed = await request(app)
+            .get("/health")
+            .set("Origin", "http://localhost:5173");
+
+        expect(allowed.status).toBe(200);
+        expect(allowed.headers["access-control-allow-origin"]).toBe("http://localhost:5173");
+
+        const blocked = await request(app)
+            .get("/health")
+            .set("Origin", "https://evil.example");
+
+        expect(blocked.status).toBe(200);
+        expect(blocked.headers["access-control-allow-origin"]).toBeUndefined();
+    });
+
+    test("returns 429 when API rate limit is exceeded", async () => {
+        const endpoint = "/api/v1/plate";
+        const original = process.env.OPENPLATE_RATE_LIMIT_MAX;
+        process.env.OPENPLATE_RATE_LIMIT_MAX = "1";
+
+        try {
+            await request(app)
+                .post(endpoint)
+                .send({ fileName: "one.pdf" });
+
+            const res = await request(app)
+                .post(endpoint)
+                .send({ fileName: "two.pdf" });
+
+            expect(res.status).toBe(429);
+            expect(res.body).toEqual({
+                error: {
+                    code: "RATE_LIMIT_EXCEEDED",
+                    message: "Too many requests",
+                }
+            });
+        } finally {
+            if (original === undefined) {
+                delete process.env.OPENPLATE_RATE_LIMIT_MAX;
+            } else {
+                process.env.OPENPLATE_RATE_LIMIT_MAX = original;
+            }
+        }
+    });
+
+    test("redacts sensitive values from server-side logs", async () => {
+        const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+
+        const res = await request(app)
+            .post("/api/v1/plate")
+            .send({
+                fileName: "google chrome passwords.csv",
+                password: "super-secret"
+            });
+
+        expect(res.status).toBe(201);
+        expect(consoleSpy).not.toHaveBeenCalled();
+
+        jest.spyOn(db, "savePlate").mockImplementationOnce(() => {
+            throw new Error("SQLite disk I/O error");
+        });
+
+        const failure = await request(app)
+            .post("/api/v1/plate")
+            .send({
+                fileName: "train_ticket.pdf",
+                password: "super-secret"
+            });
+
+        expect(failure.status).toBe(500);
+        expect(failure.body).toEqual({
+            error: {
+                code: "INTERNAL_SERVER_ERROR",
+                message: "Internal server error",
+            }
+        });
+
+        expect(consoleSpy).toHaveBeenCalled();
+        const logged = JSON.stringify(consoleSpy.mock.calls[0]?.[1] ?? {});
+        expect(logged).not.toContain("super-secret");
+        expect(logged).not.toContain("google chrome passwords.csv");
+        expect(logged).not.toContain("SQLite disk I/O error");
+    });
+
     // =========================================================================
     // 1. POST /api/v1/plate Request Body Validation
     // =========================================================================
@@ -24,7 +119,10 @@ describe("PR #3: API Validation and Error Handling", () => {
 
             expect(res.status).toBe(400);
             expect(res.body).toEqual({
-                error: "fileName is required",
+                error: {
+                    code: "MISSING_FIELD",
+                    message: "fileName is required",
+                }
             });
         });
 
@@ -35,7 +133,10 @@ describe("PR #3: API Validation and Error Handling", () => {
 
             expect(res.status).toBe(400);
             expect(res.body).toEqual({
-                error: "fileName is required",
+                error: {
+                    code: "MISSING_FIELD",
+                    message: "fileName is required",
+                }
             });
         });
 
@@ -46,7 +147,10 @@ describe("PR #3: API Validation and Error Handling", () => {
 
             expect(res.status).toBe(400);
             expect(res.body).toEqual({
-                error: "fileName is required",
+                error: {
+                    code: "MISSING_FIELD",
+                    message: "fileName is required",
+                }
             });
         });
 
@@ -57,7 +161,10 @@ describe("PR #3: API Validation and Error Handling", () => {
 
             expect(res.status).toBe(400);
             expect(res.body).toEqual({
-                error: "fileName is required",
+                error: {
+                    code: "MISSING_FIELD",
+                    message: "fileName is required",
+                }
             });
         });
 
@@ -71,7 +178,10 @@ describe("PR #3: API Validation and Error Handling", () => {
 
             expect(res.status).toBe(400);
             expect(res.body).toEqual({
-                error: "fileName is required",
+                error: {
+                    code: "MISSING_FIELD",
+                    message: "fileName is required",
+                }
             });
         });
 
@@ -89,7 +199,10 @@ describe("PR #3: API Validation and Error Handling", () => {
 
             expect(res.status).toBe(400);
             expect(res.body).toEqual({
-                error: "fileName is required",
+                error: {
+                    code: "INVALID_FIELD_TYPE",
+                    message: "fileName must be a string",
+                }
             });
         });
 
@@ -101,70 +214,72 @@ describe("PR #3: API Validation and Error Handling", () => {
 
             expect(res.status).toBe(400);
             expect(res.body).toEqual({
-                error: "Invalid JSON payload",
+                error: {
+                    code: "INVALID_JSON",
+                    message: "Invalid JSON payload",
+                }
             });
         });
 
-        test("ensures invalid requests do NOT create any database records", async () => {
-            // Count before
-            const invalidPayloads = [
-                {},
-                { fileName: "" },
-                { fileName: "   " },
-                { fileName: 999 },
-                { fileName: null },
-            ];
-
-            for (const payload of invalidPayloads) {
-                const res = await request(app)
-                    .post("/api/v1/plate")
-                    .send(payload);
-                expect(res.status).toBe(400);
-            }
-
-            // Direct check that table has zero records
-            expect(getPlate("00000000-0000-0000-0000-000000000000")).toBeUndefined();
-        });
-
-        test("accepts valid filenames with various extensions and creates records", async () => {
-            const validCases = [
-                ["document.pdf", "pdf"],
-                ["image.png", "png"],
-                ["photo.jpg", "jpg"],
-                ["data.csv", "csv"],
-                ["sheet.xlsx", "xlsx"],
-            ];
-
-            for (const [input, ext] of validCases) {
-                const res = await request(app)
-                    .post("/api/v1/plate")
-                    .send({ fileName: input });
-
-                expect(res.status).toBe(201);
-                expect(res.body).toHaveProperty("id");
-                expect(res.body).toHaveProperty("generatedName");
-                expect(res.body.generatedName.endsWith(`.${ext}`)).toBe(true);
-                expect(res.body.generatedName).not.toContain("__");
-
-                // Confirm persisted
-                const stored = getPlate(res.body.id);
-                expect(stored).toBeDefined();
-                expect(stored?.rawName).toBe(input);
-            }
-        });
-
-        test("accepts valid extensionless filename and preserves NAKF fallback", async () => {
+        test("returns 413 when request payload exceeds the size limit", async () => {
+            const oversized = "x".repeat(2 * 1024 * 1024);
             const res = await request(app)
                 .post("/api/v1/plate")
-                .send({ fileName: "notes_document" });
+                .set("Content-Type", "application/json")
+                .send({ fileName: oversized });
 
-            expect(res.status).toBe(201);
-            expect(res.body.generatedName.endsWith(".NAKF")).toBe(true);
+            expect(res.status).toBe(413);
+            expect(res.body).toEqual({
+                error: {
+                    code: "PAYLOAD_TOO_LARGE",
+                    message: "Request payload too large",
+                }
+            });
+        });
 
-            const stored = getPlate(res.body.id);
-            expect(stored).toBeDefined();
-            expect(stored?.rawName).toBe("notes_document");
-            expect(stored?.generatedName).toBe(res.body.generatedName);
+        test.each([
+            ["empty string", ""],
+            ["whitespace only", "   "],
+            ["tabs and newlines", "\t\n  \r\n"],
+            ["trailing dot", "notes."],
+            ["trailing space", "notes.txt "],
+            ["leading space", " notes.txt"],
+            ["path separator slash", "folder/notes.txt"],
+            ["path separator backslash", "folder\\notes.txt"],
+            ["control character", "bad\u0000name.txt"],
+            ["reserved name", "CON.txt"],
+            ["reserved name lpt", "LPT1.csv"],
+            ["invalid symbol", "bad:name.txt"],
+            ["wildcard symbol", "bad*name.txt"],
+        ])("returns 400 for invalid filename input: %s", async (_label, invalidValue) => {
+            const res = await request(app)
+                .post("/api/v1/plate")
+                .send({ fileName: invalidValue });
+
+            expect(res.status).toBe(400);
+            expect(res.body).toEqual({
+                error: {
+                    code: invalidValue.trim().length === 0 ? "MISSING_FIELD" : "INVALID_FILE_NAME",
+                    message: invalidValue.trim().length === 0 ? "fileName is required" : "fileName is invalid",
+                }
+            });
+        });
+
+        test("preserves valid canonical output and never adds dapa_ prefix", async () => {
+            jest.useFakeTimers();
+            jest.setSystemTime(new Date(2026, 9, 23));
+
+            try {
+                const res = await request(app)
+                    .post("/api/v1/plate")
+                    .send({ fileName: "google chrome passwords.csv" });
+
+                expect(res.status).toBe(201);
+                expect(res.body.generatedName).toBe("document_google_chrome_passwords_ENG_2026_10_23.csv");
+                expect(res.body.generatedName.startsWith("dapa_")).toBe(false);
+            } finally {
+                jest.useRealTimers();
+            }
         });
     });
 
@@ -199,7 +314,10 @@ describe("PR #3: API Validation and Error Handling", () => {
                 const res = await request(app).get(`/api/v1/plate/${nonExistentUuid}`);
                 expect(res.status).toBe(404);
                 expect(res.body).toEqual({
-                    error: "Plate not found",
+                    error: {
+                        code: "PLATE_NOT_FOUND",
+                        message: "Plate not found",
+                    }
                 });
             }
         });
@@ -216,7 +334,10 @@ describe("PR #3: API Validation and Error Handling", () => {
             const res = await request(app).get(`/api/v1/plate/${encodeURIComponent(invalidId)}`);
             expect(res.status).toBe(400);
             expect(res.body).toEqual({
-                error: "Invalid plate id",
+                error: {
+                    code: "INVALID_PLATE_ID",
+                    message: "Invalid plate id",
+                }
             });
         });
     });
@@ -226,12 +347,10 @@ describe("PR #3: API Validation and Error Handling", () => {
     // =========================================================================
     describe("Consistent Error Handling and 500 Responses", () => {
         test("returns 500 with consistent JSON error and no stack trace when POST database operation fails", async () => {
-            // Mock savePlate to simulate a database failure
             jest.spyOn(db, "savePlate").mockImplementationOnce(() => {
                 throw new Error("SQLite disk I/O error");
             });
 
-            // Suppress console.error in test output for clean logs
             const consoleSpy = jest.spyOn(console, "error").mockImplementation(() => {});
 
             const res = await request(app)
@@ -240,9 +359,11 @@ describe("PR #3: API Validation and Error Handling", () => {
 
             expect(res.status).toBe(500);
             expect(res.body).toEqual({
-                error: "Internal server error",
+                error: {
+                    code: "INTERNAL_SERVER_ERROR",
+                    message: "Internal server error",
+                }
             });
-            // Ensure no stack trace or internal message exposed to client
             expect(res.body).not.toHaveProperty("stack");
             expect(JSON.stringify(res.body)).not.toContain("SQLite disk I/O error");
 
@@ -250,7 +371,6 @@ describe("PR #3: API Validation and Error Handling", () => {
         });
 
         test("returns 500 with consistent JSON error and no stack trace when GET database lookup fails", async () => {
-            // Mock getPlate to simulate a database failure
             jest.spyOn(db, "getPlate").mockImplementationOnce(() => {
                 throw new Error("Database connection lost");
             });
@@ -262,7 +382,10 @@ describe("PR #3: API Validation and Error Handling", () => {
 
             expect(res.status).toBe(500);
             expect(res.body).toEqual({
-                error: "Internal server error",
+                error: {
+                    code: "INTERNAL_SERVER_ERROR",
+                    message: "Internal server error",
+                }
             });
             expect(res.body).not.toHaveProperty("stack");
             expect(JSON.stringify(res.body)).not.toContain("Database connection lost");

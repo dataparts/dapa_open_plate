@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to OpenPlate</title>
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="welcome.css">
+</head>
+<body>
+  <main class="welcome-shell">
+    <header class="welcome-header">
+      <div class="brand">
+        <img src="../icons/icon-48.png" alt="OpenPlate logo" width="36" height="36" class="brand-logo" />
+        <div>
+          <span class="brand-name">OpenPlate</span>
+          <span class="brand-sub">Universal File Naming</span>
+        </div>
+      </div>
+      <a href="../options/options.html" class="btn-secondary">Open Settings</a>
+    </header>
+
+    <section class="hero-card glass-card">
+      <div class="hero-pill">OpenPlate Spec 3.0</div>
+      <h1 class="hero-title">Name every download <span class="accent-text">the same way</span></h1>
+      <p class="hero-sub">
+        OpenPlate standardizes messy browser downloads into clean, sortable filenames using the deterministic format
+        <code>category_title_LANG_YYYY_MM_DD.ext</code>.
+      </p>
+    </section>
+
+    <section class="steps-grid" aria-label="How OpenPlate works">
+      <div class="glass-card step-card">
+        <span class="step-num">1</span>
+        <h2 class="step-title">Download a file</h2>
+        <p class="step-desc">Download any document, invoice, ticket, or media file as you normally do.</p>
+      </div>
+      <div class="glass-card step-card">
+        <span class="step-num">2</span>
+        <h2 class="step-title">Review the suggested name</h2>
+        <p class="step-desc">Check the color-coded suggestion, inspect why it was chosen, or edit fields inline.</p>
+      </div>
+      <div class="glass-card step-card">
+        <span class="step-num">3</span>
+        <h2 class="step-title">Save</h2>
+        <p class="step-desc">Confirm with Enter or keep the original name. OpenPlate never overwrites existing files.</p>
+      </div>
+    </section>
+
+    <section class="glass-card mode-card">
+      <h2 class="card-title">Choose your default mode</h2>
+      <p class="card-sub">You can switch modes anytime from the toolbar popup or Settings.</p>
+      <div class="mode-options" role="radiogroup" aria-label="Default naming mode">
+        <button type="button" class="mode-option active" data-mode="ask" aria-checked="true" role="radio">
+          <span class="mode-name">Ask each time</span>
+          <span class="mode-desc">Review and approve each filename before saving (Recommended).</span>
+        </button>
+        <button type="button" class="mode-option" data-mode="auto" aria-checked="false" role="radio">
+          <span class="mode-name">Auto</span>
+          <span class="mode-desc">Automatically rename high-confidence downloads; ask when unsure.</span>
+        </button>
+        <button type="button" class="mode-option" data-mode="off" aria-checked="false" role="radio">
+          <span class="mode-name">Off</span>
+          <span class="mode-desc">Keep original server filenames until you enable naming.</span>
+        </button>
+      </div>
+      <p id="welcomeModeSaved" class="saved-note" role="status" aria-live="polite" hidden>Mode saved</p>
+    </section>
+
+    <section class="bottom-grid">
+      <div class="glass-card info-card">
+        <h2 class="card-title">Privacy by design</h2>
+        <p class="card-sub">
+          Page URLs, referrers, and page titles stay on your device. They are never sent to any backend or stored in history.
+        </p>
+      </div>
+      <div class="glass-card info-card">
+        <h2 class="card-title">Pin the extension</h2>
+        <p class="card-sub">
+          Click the Extensions puzzle icon in your browser toolbar and click the pin icon next to <strong>OpenPlate</strong> for one-click access.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="welcome.js"></script>
+</body>
+</html>

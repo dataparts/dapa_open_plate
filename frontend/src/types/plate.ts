@@ -1,3 +1,5 @@
+import { TransformationTrace } from "../../../src/engine";
+
 export interface CreatePlateRequest {
   fileName: string;
 }
@@ -15,7 +17,10 @@ export interface StoredPlateResponse {
 }
 
 export interface ApiErrorResponse {
-  error: string;
+  error: {
+    code?: string;
+    message?: string;
+  } | string;
 }
 
 export interface SessionPlateRecord {
@@ -23,6 +28,7 @@ export interface SessionPlateRecord {
   rawName: string;
   generatedName: string;
   createdAt: string;
+  trace?: TransformationTrace;
 }
 
 export type ProcessingStatus = "ready" | "processing" | "success" | "error";
@@ -37,4 +43,70 @@ export interface SelectedFileItem {
   error?: string;
   copied?: boolean;
   downloaded?: boolean;
+  trace?: TransformationTrace;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 4: Account, Auth, and History Types
+// ---------------------------------------------------------------------------
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  name: string | null;
+  authProvider: "local" | "google";
+  createdAt: string;
+}
+
+export interface UserPreferences {
+  syncEnabled?: boolean;
+  language?: string;
+  dateFormat?: string;
+  customAbbreviations?: Record<string, string>;
+  [key: string]: unknown;
+}
+
+export interface AuthSession {
+  token: string;
+  expiresAt: string;
+}
+
+export interface AuthResponse {
+  success: boolean;
+  user: UserProfile;
+  session: AuthSession;
+}
+
+export interface AuthConfigResponse {
+  googleAuthEnabled: boolean;
+  googleClientId: string | null;
+  emailOtpEnabled?: boolean;
+}
+
+export interface CloudHistoryRecord {
+  id: string;
+  userId: string;
+  rawName: string;
+  standardizedName: string;
+  domain: string | null;
+  mode: string | null;
+  isCanonical: boolean;
+  createdAt: string;
+}
+
+export interface HistoryListResponse {
+  records: CloudHistoryRecord[];
+  pagination: {
+    page: number;
+    limit: number;
+    totalRecords: number;
+    totalPages: number;
+  };
+}
+
+export interface HistorySyncResult {
+  success: boolean;
+  serverRecords: CloudHistoryRecord[];
+  syncedAt: string;
+  countSynced: number;
 }

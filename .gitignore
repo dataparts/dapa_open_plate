@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 
+# Vercel project metadata
+.vercel/
+
 # Build output
 dist/
 
@@ -8,9 +11,9 @@ dist/
 *.tsbuildinfo
 
 # Environment variables
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example
+!.env.*.example
 
 # SQLite database
 *.db

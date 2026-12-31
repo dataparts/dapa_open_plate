@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenPlate</title>
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="popupContainer" class="popup-shell">
+    <!-- Visually hidden live region for screen reader announcements -->
+    <div id="liveAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Fixed Header -->
+    <header class="popup-header">
+      <div class="brand">
+        <span class="brand-logo-badge">
+          <img src="../icons/icon-32.png" alt="OpenPlate logo" class="brand-logo" width="22" height="22" />
+        </span>
+        <span class="brand-title">OpenPlate</span>
+      </div>
+      <div class="header-right">
+        <span id="headerAccountChip" class="avatar-chip" hidden aria-label="Account"></span>
+        <span id="syncStatusPill" class="sync-pill" title="Sync status">Local only</span>
+        <button id="btnOptions" type="button" class="icon-btn" title="Open Settings" aria-label="Open Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mode Segmented Control -->
+    <section class="mode-bar" aria-label="Download naming mode">
+      <div id="modeSegmented" class="segmented-control" role="tablist" aria-label="Naming Mode">
+        <button type="button" role="tab" id="modeTabAsk" class="seg-btn active" data-mode="ask" aria-selected="true" tabindex="0">Ask each time</button>
+        <button type="button" role="tab" id="modeTabAuto" class="seg-btn" data-mode="auto" aria-selected="false" tabindex="-1">Auto</button>
+        <button type="button" role="tab" id="modeTabOff" class="seg-btn" data-mode="off" aria-selected="false" tabindex="-1">Off</button>
+      </div>
+      <p id="modeHelpText" class="mode-help-text">Prompts you to review and approve each download's name.</p>
+    </section>
+
+    <!-- Scrollable Body -->
+    <main class="popup-body">
+      <!-- STATE A: IDLE -->
+      <section id="stateIdle" class="state-view" aria-label="Ready state">
+        <div class="glass-card idle-card">
+          <div class="idle-status-row">
+            <span class="status-dot" aria-hidden="true"></span>
+            <p class="idle-message">Ready. OpenPlate suggests a name when you download a file.</p>
+          </div>
+        </div>
+
+        <div class="recent-section">
+          <div class="section-header-row">
+            <h2 class="section-title">Recent renamed files</h2>
+            <button type="button" id="btnOpenHistory" class="text-link-btn">Open History</button>
+          </div>
+          <div id="idleRecentList" class="recent-list">
+            <p class="empty-recent">No renamed downloads yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATE B: PROMPT (Pending Download) -->
+      <section id="statePrompt" class="state-view" hidden aria-label="Rename download prompt">
+        <div class="glass-card prompt-card">
+          <div class="prompt-header">
+            <div class="prompt-title-group">
+              <span id="promptFileIcon" class="file-type-icon" aria-hidden="true"></span>
+              <h1 class="prompt-title">Rename this download?</h1>
+            </div>
+            <span id="promptDomainChip" class="domain-chip">example.com</span>
+          </div>
+
+          <div class="comparison-block">
+            <div class="comp-field">
+              <span class="comp-label">Original</span>
+              <div id="promptOriginalName" class="mono-wrap original-name"></div>
+            </div>
+            <div class="comp-field">
+              <div class="new-name-header">
+                <span class="comp-label">New name</span>
+                <span id="promptConfidenceBadge" class="confidence-badge high">High</span>
+              </div>
+              <div id="promptSuggestedSegments" class="mono-wrap suggested-name" aria-label="Suggested standardized filename"></div>
+            </div>
+          </div>
+
+          <!-- State F: Smart Context Permission Banner (only when enabled & missing) -->
+          <div id="smartContextBanner" class="smart-context-banner" hidden>
+            <span class="smart-context-text">Page title context is enabled for this site.</span>
+            <button type="button" id="btnAllowSmartContext" class="btn-secondary btn-sm">Allow page title for this site</button>
+          </div>
+
+          <!-- Why This Name Disclosure -->
+          <div class="disclosure-block">
+            <div class="disclosure-triggers">
+              <button type="button" id="btnToggleWhy" class="disclosure-btn" aria-expanded="false" aria-controls="whyPanel">
+                <span>Why this name</span>
+                <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </button>
+              <button type="button" id="btnToggleEdit" class="disclosure-btn" aria-expanded="false" aria-controls="editGridPanel">
+                <span>Edit</span>
+                <svg class="chevron-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </button>
+            </div>
+
+            <div id="whyPanel" class="disclosure-panel" hidden>
+              <ul id="whyReasonsList" class="reasons-list"></ul>
+              <div class="trace-grid">
+                <div class="trace-cell"><span class="trace-k">Category</span><span id="traceCategory" class="trace-v">--</span></div>
+                <div class="trace-cell"><span class="trace-k">Title</span><span id="traceTitle" class="trace-v">--</span></div>
+                <div class="trace-cell"><span class="trace-k">Creator</span><span id="traceCreator" class="trace-v">--</span></div>
+                <div class="trace-cell"><span class="trace-k">Lang</span><span id="traceLanguage" class="trace-v">--</span></div>
+                <div class="trace-cell"><span class="trace-k">Date</span><span id="traceDate" class="trace-v">--</span></div>
+                <div class="trace-cell"><span class="trace-k">Ext</span><span id="traceExt" class="trace-v">--</span></div>
+              </div>
+            </div>
+
+            <!-- Edit 2-column Grid -->
+            <div id="editGridPanel" class="disclosure-panel edit-panel" hidden>
+              <div class="edit-grid">
+                <div class="edit-field">
+                  <label for="editCategory" class="field-label">Category</label>
+                  <select id="editCategory" class="field-control"></select>
+                  <span class="field-help">Document class</span>
+                </div>
+                <div class="edit-field">
+                  <label for="editLanguage" class="field-label">Language</label>
+                  <input type="text" id="editLanguage" class="field-control mono-input" maxlength="3" placeholder="ENG" />
+                  <span class="field-help">3-letter uppercase (e.g. ENG)</span>
+                  <span id="editLangError" class="field-error" hidden></span>
+                </div>
+                <div class="edit-field edit-field-full">
+                  <label for="editTitle" class="field-label">Title</label>
+                  <input type="text" id="editTitle" class="field-control" placeholder="e.g. quarterly report" />
+                  <span class="field-help">Clear full words separated by underscores</span>
+                  <span id="editTitleError" class="field-error" hidden></span>
+                </div>
+                <div class="edit-field">
+                  <label for="editCreator" class="field-label">Creator / Event</label>
+                  <input type="text" id="editCreator" class="field-control" placeholder="Optional" />
+                  <span class="field-help">Organization, author, or event</span>
+                </div>
+                <div class="edit-field">
+                  <label for="editDate" class="field-label">Date</label>
+                  <input type="text" id="editDate" class="field-control mono-input" placeholder="YYYY_MM_DD" />
+                  <span class="field-help">YYYY_MM_DD format</span>
+                  <span id="editDateError" class="field-error" hidden></span>
+                </div>
+                <div class="edit-field edit-field-full">
+                  <label for="editExtension" class="field-label">Extension</label>
+                  <input type="text" id="editExtension" class="field-control mono-input readonly-input" readonly />
+                  <span class="field-help">Preserved original file extension</span>
+                </div>
+              </div>
+              <div class="live-preview-box">
+                <span class="comp-label">Live preview</span>
+                <div id="editLivePreview" class="mono-wrap preview-name"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Timeout Text -->
+          <p id="promptTimeoutText" class="timeout-text">Cancels download in 20s unless approved</p>
+
+          <!-- Primary & Secondary Actions + Overflow -->
+          <div class="prompt-actions">
+            <button type="button" id="btnRenameDownload" class="btn-primary">Rename &amp; download</button>
+            <button type="button" id="btnBatchRename" class="btn-secondary" hidden>Apply to all</button>
+            <button type="button" id="btnKeepOriginal" class="btn-secondary">Keep original name</button>
+            <button type="button" id="btnCancelPrompt" class="btn-secondary btn-cancel-prompt">Cancel</button>
+            <div class="overflow-wrapper">
+              <button type="button" id="btnOverflowMenu" class="icon-btn overflow-btn" aria-haspopup="menu" aria-expanded="false" aria-label="More download actions" title="More actions">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <circle cx="12" cy="5" r="2"/>
+                  <circle cx="12" cy="12" r="2"/>
+                  <circle cx="12" cy="19" r="2"/>
+                </svg>
+              </button>
+              <div id="overflowMenu" class="overflow-menu" role="menu" hidden>
+                <button type="button" id="menuCopyName" class="menu-item" role="menuitem">Copy name</button>
+                <button type="button" id="menuAlwaysAsk" class="menu-item" role="menuitem">Always ask for this site</button>
+                <button type="button" id="menuNeverRename" class="menu-item" role="menuitem">Never rename on this site</button>
+                <div class="menu-divider" role="separator"></div>
+                <button type="button" id="menuCancelDownload" class="menu-item menu-danger" role="menuitem">Cancel download</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Inline Confirm for Cancel Download -->
+          <div id="cancelConfirmBar" class="cancel-confirm-bar" hidden>
+            <span class="cancel-confirm-text">Cancel this download?</span>
+            <div class="cancel-confirm-actions">
+              <button type="button" id="btnConfirmAbort" class="btn-danger btn-sm">Confirm cancel</button>
+              <button type="button" id="btnBackAbort" class="btn-secondary btn-sm">Back</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATE C: DONE -->
+      <section id="stateDone" class="state-view" hidden aria-label="Download renamed">
+        <div class="glass-card status-card status-success">
+          <p class="status-heading">Saved as</p>
+          <div id="doneSavedName" class="mono-wrap saved-name"></div>
+          <div class="status-actions">
+            <button type="button" id="btnDoneCopy" class="btn-secondary">Copy</button>
+            <button type="button" id="btnDoneDismiss" class="btn-primary">Done</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATE D: SKIPPED -->
+      <section id="stateSkipped" class="state-view" hidden aria-label="Download skipped">
+        <div class="glass-card status-card status-info">
+          <p id="skippedReasonText" class="status-body"></p>
+          <div class="status-actions">
+            <button type="button" id="btnSkippedAction" class="btn-secondary" hidden>Change setting</button>
+            <button type="button" id="btnSkippedDismiss" class="btn-primary">OK</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STATE E: ERROR -->
+      <section id="stateError" class="state-view" hidden aria-label="Error notice">
+        <div class="glass-card status-card status-error">
+          <p class="status-body">Couldn't suggest a name. Your download continues with its original name.</p>
+          <div class="status-actions">
+            <button type="button" id="btnErrorDismiss" class="btn-primary">OK</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Fixed Footer -->
+    <footer class="popup-footer">
+      <button type="button" id="btnFooterHistory" class="footer-link">View Standardization History</button>
+      <button type="button" id="btnFooterSettings" class="footer-link">Settings</button>
+    </footer>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
