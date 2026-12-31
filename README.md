@@ -1,34 +1,47 @@
-# Open Plate
+<div align="center">
 
-### Universal File Naming API
+# OpenPlate
 
-**Generate consistent, structured, and traceable filenames through a simple API and web interface.**
+### Universal File Naming Standard & API
 
-Open Plate is a developer-focused file naming platform that converts human-readable file descriptions into standardized filenames. It provides a REST API for generating and retrieving naming records, a web interface for interacting with the API, and a persistent SQLite database for storing generated records.
+**One consistent naming standard. Every file. Every workflow.**
 
-[Features](#features) · [Quick Start](#quick-start) · [GitHub Codespaces](#run-with-github-codespaces) · [API Reference](#api-reference) · [Testing](#testing) · [Troubleshooting](#troubleshooting)
+OpenPlate is a developer-focused Universal File Naming Platform designed to standardize how files are named, organized, identified, and retrieved across applications, teams, operating systems, and automated workflows.
+
+It transforms human-readable file descriptions into structured, predictable, and traceable filenames through a web-based interface and a REST API. Built around the OpenPlate Spec 3.0 naming standard, the platform combines deterministic filename generation, validation, decoding, persistent record management, and developer-oriented integration capabilities.
+
+OpenPlate is designed to make file naming systematic rather than subjective — providing a consistent naming structure that can be adopted across software systems, organizational workflows, and digital environments.
+
+**Explore OpenPlate · Rename Files · Developer API · Documentation**
+
+</div>
 
 ---
 
 ## Table of Contents
 
 - [Overview](#overview)
-- [Features](#features)
-- [How It Works](#how-it-works)
+- [Project Objectives](#project-objectives)
+- [Core Features](#core-features)
+- [Application Interface](#application-interface)
+- [How OpenPlate Works](#how-openplate-works)
+- [OpenPlate Spec 3.0](#openplate-spec-30)
+- [System Architecture](#system-architecture)
 - [Technology Stack](#technology-stack)
-- [Project Structure](#project-structure)
+- [Repository Structure](#repository-structure)
 - [Prerequisites](#prerequisites)
-- [Quick Start](#quick-start)
-- [Run Locally on Windows](#run-locally-on-windows)
-- [Run Locally on macOS and Linux](#run-locally-on-macos-and-linux)
-- [Run with GitHub Codespaces](#run-with-github-codespaces)
-- [API Reference](#api-reference)
-- [Naming Convention](#naming-convention)
-- [Configuration](#configuration)
+- [Getting Started](#getting-started)
+- [Running Locally on Windows](#running-locally-on-windows)
+- [Running Locally on macOS and Linux](#running-locally-on-macos-and-linux)
+- [Running with GitHub Codespaces](#running-with-github-codespaces)
+- [REST API Reference](#rest-api-reference)
+- [Configuration and Environment Variables](#configuration-and-environment-variables)
+- [Database and Persistence](#database-and-persistence)
 - [Testing](#testing)
-- [Production Build](#production-build)
+- [Production Builds](#production-builds)
+- [Chrome Extension](#chrome-extension)
 - [Troubleshooting](#troubleshooting)
-- [Security and Data Storage](#security-and-data-storage)
+- [Security Considerations](#security-considerations)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -36,386 +49,786 @@ Open Plate is a developer-focused file naming platform that converts human-reada
 
 ## Overview
 
-File naming becomes difficult to manage when different applications, users, and workflows follow different conventions. Inconsistent filenames are harder to identify, organize, retrieve, and process programmatically.
+Files are fundamental to almost every digital workflow. However, naming conventions often vary between applications, users, teams, and operating systems.
 
-Open Plate provides a standardized file naming workflow. Users submit a file description through the web interface or API. Open Plate generates a structured filename and stores the resulting record so it can be retrieved later by its unique identifier.
+This creates several problems:
 
-### Project Goals
+- Inconsistent naming across projects and platforms.
+- Difficulty identifying the purpose and origin of files.
+- Poor organization and retrieval.
+- Unpredictable filenames in automated pipelines.
+- Duplicate or ambiguous naming structures.
+- Reduced compatibility between systems that exchange files.
 
-- Standardize filenames using a predictable naming convention.
-- Provide a reusable REST API for file naming workflows.
-- Offer a web interface for generating and viewing naming results.
-- Persist generated records using SQLite.
-- Support automated testing and maintainable development.
-- Make the project easy to run locally or in GitHub Codespaces.
+OpenPlate addresses these problems through a standardized file naming system.
 
-## Features
+Instead of relying on manually created filenames, users provide meaningful file information and OpenPlate applies a structured naming convention to generate a standardized filename.
 
-### File Naming API
+The platform provides two primary interfaces:
 
-- Generate standardized filenames from submitted naming information.
-- Return generated filenames and unique record identifiers.
-- Retrieve previously stored records by identifier.
-- Versioned API endpoints under `/api/v1`.
+1. **Web Application:** An interactive workspace for generating, validating, decoding, and managing standardized filenames.
+2. **REST API:** A programmatic interface that allows other applications and automated systems to integrate OpenPlate naming functionality.
 
-### Web Interface
+Generated naming records are managed through the backend and SQLite database.
 
-- React-based interface for interacting with Open Plate.
-- Form-based filename generation and file upload interface.
-- Structured presentation of generated results.
-- Sidebar navigation and documentation modal.
-- API error handling and user feedback.
+### Project Objectives
 
-### Data Persistence
+- Establish a universal and predictable file naming convention.
+- Implement the OpenPlate Spec 3.0 naming standard.
+- Generate deterministic filenames from structured naming information.
+- Provide an intuitive interface for file naming operations.
+- Expose naming functionality through a versioned REST API.
+- Support filename decoding and validation.
+- Maintain records of generated filenames.
+- Provide a modular and maintainable backend architecture.
+- Support future integration with external applications and automation systems.
 
-- SQLite-backed storage for naming records.
-- Unique identifiers for retrieving stored records.
-- Database initialization and persistence managed by the backend.
+---
 
-### Developer Experience
+## Core Features
 
-- TypeScript backend and frontend.
-- Automated backend tests with Jest and Supertest.
-- Frontend development and production build scripts.
-- GitHub Codespaces development-container configuration.
-- One-command startup through `npm run codespace`.
+### 1. Universal File Naming
 
-> **Note:** The exact filename-generation rules and upload behavior are defined by the implementation. Refer to `Blueprint.txt` and the API source for authoritative behavior.
+OpenPlate converts human-readable file descriptions into standardized filenames using the OpenPlate naming specification.
 
-## How It Works
+The naming system is designed to provide:
 
-1. A user submits naming information through the frontend or REST API.
-2. The backend validates and processes the submitted information.
-3. The naming logic generates a standardized filename.
-4. The backend stores the naming record in SQLite.
-5. The API returns the generated filename and its record identifier.
-6. The user can retrieve the stored record using that identifier.
+- Consistent filename structures.
+- Standardized component abbreviations.
+- Predictable naming output.
+- Machine-readable filename components.
+- Improved file organization.
+- Compatibility with automated workflows.
+
+### 2. Filename Generation
+
+The primary functionality of OpenPlate is standardized filename generation.
+
+Users can provide naming information through the application interface and generate a filename that follows the configured naming specification.
+
+The generation workflow includes:
+
+- Structured naming input.
+- Filename processing.
+- Standardized component generation.
+- Output presentation.
+- Copying generated filenames.
+- Record creation and retrieval through the backend.
+
+### 3. File Upload and Naming Workflow
+
+The frontend includes a file-oriented naming interface for working with file information.
+
+The interface provides a workflow for submitting file information and presenting the corresponding naming result.
+
+The exact upload and processing behavior follows the implementation supported by the backend and frontend services.
+
+### 4. Filename Decoder
+
+The Decoder is available under Advanced Tools.
+
+It is designed to interpret standardized filenames and expose their individual naming components.
+
+This allows users and developers to understand the structure of an existing OpenPlate filename.
+
+### 5. Filename Validator
+
+The Validator is available under Advanced Tools.
+
+It provides a dedicated interface for checking filenames against the supported naming standard and identifying structural issues.
+
+### 6. Naming History
+
+OpenPlate provides a History workspace for accessing previously generated naming records.
+
+The history interface provides a centralized view of recorded naming activity.
+
+Persistent record storage is handled by the backend database.
+
+### 7. Settings
+
+The Settings workspace provides access to the application's available configuration and preference controls.
+
+### 8. REST API
+
+OpenPlate exposes a versioned REST API under:
+
+`/api/v1`
+
+The API allows external applications and developers to integrate supported naming operations without depending on the web interface.
+
+### 9. Developer and Engineering Support
+
+The project includes:
+
+- TypeScript-based backend.
+- React and TypeScript frontend.
+- Express API architecture.
+- SQLite database integration.
+- PostgreSQL-related database dependencies.
+- Jest-based automated testing.
+- Supertest API testing.
+- Swagger/OpenAPI documentation support.
+- GitHub Codespaces development configuration.
+- Chrome extension build tooling.
+
+---
+
+## Application Interface
+
+OpenPlate uses a workspace-oriented interface designed around its primary purpose: standardized file naming.
+
+The interface prioritizes the filename generation workflow while keeping secondary tools accessible without overwhelming the main workspace.
+
+### Workspace Navigation
+
+The application is organized into two main navigation groups.
+
+**Workspace**
+
+| Section | Purpose |
+|---|---|
+| Overview | Introduction to OpenPlate and Spec 3.0 |
+| Rename Files | Primary filename generation workspace |
+| Advanced Tools | Access to secondary naming utilities |
+| Decoder | Interpret standardized filenames |
+| Validator | Validate filename structures |
+
+**Personal**
+
+| Section | Purpose |
+|---|---|
+| History | Access previously generated naming records |
+| Settings | Application configuration and preferences |
+
+### Overview
+
+The Overview page introduces OpenPlate and its naming standard.
+
+It provides:
+
+- OpenPlate product introduction.
+- Spec 3.0 identification.
+- Explanation of the naming standard.
+- Primary navigation into filename generation.
+- Access to documentation.
+
+### Rename Files
+
+Rename Files is the central workspace of the application.
+
+It provides the primary interaction for submitting naming information and generating standardized filenames.
+
+### Advanced Tools
+
+Advanced Tools keeps supporting functionality separate from the main naming workflow.
+
+It provides access to the Decoder and Validator without making these secondary tools compete with the primary filename generation experience.
+
+### History and Settings
+
+History provides access to naming records, while Settings provides the available application configuration controls.
+
+---
+
+## How OpenPlate Works
+
+The overall workflow follows a structured processing model.
+
+1. A user provides naming information through the web application or an API request.
+2. The frontend submits the relevant information to the backend.
+3. The Express backend receives and processes the request.
+4. The naming service applies the supported OpenPlate naming rules.
+5. The resulting filename is returned to the requesting client.
+6. Supported naming records are stored in the database.
+7. Previously stored records can be retrieved through the supported API operations and application interface.
 
 ### High-Level Architecture
 
 ```text
-┌─────────────────────────────────────┐
-│            User / Client            │
-└──────────────────┬──────────────────┘
-                   │
-                   ▼
-┌─────────────────────────────────────┐
-│       React + TypeScript UI         │
-│          Vite Development           │
-└──────────────────┬──────────────────┘
-                   │ HTTP / REST API
-                   ▼
-┌─────────────────────────────────────┐
-│       Express + TypeScript API      │
-│                                     │
-│  Validation → Naming Logic → Routes │
-└──────────────────┬──────────────────┘
-                   │
-                   ▼
-┌─────────────────────────────────────┐
-│             SQLite                  │
-│       Persistent Naming Records     │
-└─────────────────────────────────────┘
+                 USER / CLIENT
+                       |
+                       |
+          +------------+------------+
+          |                         |
+          v                         v
+   WEB APPLICATION             EXTERNAL CLIENT
+   React + TypeScript          API Integration
+   Vite                        HTTP Requests
+          |                         |
+          +------------+------------+
+                       |
+                       | HTTP / REST
+                       |
+                       v
+              EXPRESS BACKEND
+              Node.js + TypeScript
+                       |
+          +------------+------------+
+          |            |            |
+          v            v            v
+      API ROUTES   VALIDATION   MIDDLEWARE
+          |
+          v
+     NAMING SERVICE
+     OpenPlate Logic
+          |
+          +-------------------+
+          |                   |
+          v                   v
+    FILENAME OUTPUT     DATABASE LAYER
+                              |
+                              v
+                           SQLITE
+                     Persistent Records
 ```
 
-During development, Vite proxies API requests to the backend.
+During local development, the Vite development server proxies API requests to the backend.
+
+The backend and frontend are developed and started independently.
+
+---
+
+## OpenPlate Spec 3.0
+
+OpenPlate Spec 3.0 defines the structured naming convention used by the platform.
+
+The naming standard organizes filenames into meaningful components so that file information can be represented consistently and interpreted programmatically.
+
+### Naming Structure
+
+The canonical naming structure is:
+
+```text
+platform_place_persona_purpose_language_YYYY_MM_DD.ext
+```
+
+The filename is composed of the following logical components:
+
+| Component | Description |
+|---|---|
+| `platform` | Identifies the originating platform or system |
+| `place` | Represents the relevant location or context |
+| `persona` | Identifies the applicable user or persona category |
+| `purpose` | Describes the intended purpose of the file |
+| `language` | Represents the language identifier |
+| `YYYY_MM_DD` | Represents the date in the standardized date format |
+| `ext` | Preserves the file extension |
+
+### Example
+
+Original filename:
+
+```text
+google chrome passwords.csv
+```
+
+Illustrative standardized structure:
+
+```text
+gogl_chrm_pswd_usen_2026_10_23.csv
+```
+
+The example demonstrates how a human-readable filename can be represented through structured naming components.
+
+The implementation and its tests define the actual transformation, abbreviation, normalization, and fallback rules.
+
+### Design Principles
+
+OpenPlate Spec 3.0 is built around the following principles:
+
+- **Consistency:** Files should follow a predictable naming structure.
+- **Determinism:** Equivalent supported input should produce consistent output.
+- **Readability:** Naming components should communicate meaningful information.
+- **Standardization:** Naming should follow a common convention rather than arbitrary personal preferences.
+- **Traceability:** Structured naming should make files easier to identify and organize.
+- **Automation:** Standardized output should be suitable for programmatic processing.
+
+The naming specification is independent of the visual presentation of the application. Changes to the interface should not silently alter the underlying naming contract.
+
+---
+
+## System Architecture
+
+OpenPlate is structured as a frontend application supported by a backend API and database layer.
+
+### Frontend
+
+The frontend is implemented using React, TypeScript, and Vite.
+
+Its responsibilities include:
+
+- Rendering the application interface.
+- Managing workspace navigation.
+- Collecting naming information.
+- Displaying generated results.
+- Communicating with the backend API.
+- Presenting history and supporting utilities.
+- Managing client-side interaction and feedback.
+
+### Backend
+
+The backend is implemented using Node.js, TypeScript, and Express.
+
+Its responsibilities include:
+
+- Exposing REST API endpoints.
+- Processing incoming requests.
+- Applying naming operations.
+- Managing database interactions.
+- Returning structured API responses.
+- Providing API documentation support.
+- Applying configured security and request-rate controls.
+
+### Naming Service
+
+The naming service contains the application logic responsible for processing naming information and generating standardized filenames.
+
+It separates the naming functionality from the HTTP interface so that the backend can manage naming operations through a dedicated service layer.
+
+### Database Layer
+
+The database layer handles persistent naming records and associated database operations.
+
+SQLite is the primary embedded database dependency in the current project.
+
+PostgreSQL dependencies and database-related modules are also present in the repository. Their availability should not be interpreted as proof that PostgreSQL is the active production database.
+
+---
 
 ## Technology Stack
 
 | Layer | Technology |
 |---|---|
-| Backend runtime | Node.js 22+ |
-| Backend language | TypeScript |
-| Backend framework | Express |
-| Database | SQLite via `better-sqlite3` |
-| Frontend framework | React |
-| Frontend language | TypeScript |
-| Frontend tooling | Vite |
-| Test framework | Jest |
-| API testing | Supertest |
-| Development environment | GitHub Codespaces / VS Code |
+| Backend Runtime | Node.js 22 |
+| Backend Language | TypeScript |
+| Backend Framework | Express 5 |
+| Frontend Framework | React 18 |
+| Frontend Language | TypeScript |
+| Frontend Build Tool | Vite 6 |
+| Database | SQLite |
+| SQLite Driver | better-sqlite3 |
+| Additional Database Driver | PostgreSQL (`pg`) |
+| API Documentation | Swagger / OpenAPI |
+| API Security | Helmet |
+| Rate Limiting | express-rate-limit |
+| Cross-Origin Support | CORS |
+| Unique Identifiers | UUID |
+| Testing Framework | Jest |
+| API Testing | Supertest |
+| Styling | CSS |
+| Icons | Lucide React |
+| Package Manager | npm |
+| Development Environment | Visual Studio Code / GitHub Codespaces |
 
-## Project Structure
+### Important Dependencies
+
+**Backend**
+
+- `express` — HTTP server and API routing.
+- `better-sqlite3` — SQLite database integration.
+- `pg` — PostgreSQL client.
+- `helmet` — HTTP security headers.
+- `cors` — Cross-origin resource sharing.
+- `express-rate-limit` — Request rate limiting.
+- `swagger-jsdoc` — OpenAPI specification generation.
+- `swagger-ui-express` — Swagger UI integration.
+- `uuid` — Unique identifier generation.
+
+**Frontend**
+
+- `react` — Component-based user interface.
+- `react-dom` — React DOM rendering.
+- `vite` — Development server and production build tooling.
+- `lucide-react` — Interface icons.
+- `typescript` — Static type checking.
+
+---
+
+## Repository Structure
 
 ```text
 dapa_open_plate/
+│
 ├── .devcontainer/
-│   └── devcontainer.json       # Codespaces configuration (Node 22 image)
+│   └── devcontainer.json
+│
 ├── .github/
-│   └── copilot-instructions.md # Repository-specific guidance
-├── focus/                      # Backend tests
+│   └── copilot-instructions.md
+│
+├── focus/
+│   ├── Backend and API tests
+│   └── Frontend workspace tests
+│
 ├── frontend/
-│   ├── public/                 # Static assets
+│   ├── public/
+│   │
 │   ├── src/
-│   │   ├── components/         # React UI components
-│   │   ├── services/           # API client
-│   │   ├── types/              # TypeScript types
-│   │   ├── App.tsx             # Main application
-│   │   ├── index.css           # Application styles
-│   │   └── main.tsx            # Frontend entry point
-│   ├── .env.example            # Frontend environment template
+│   │   ├── components/
+│   │   │   ├── FilenameForm.tsx
+│   │   │   ├── Header.tsx
+│   │   │   ├── HistoryView.tsx
+│   │   │   ├── SettingsView.tsx
+│   │   │   ├── Sidebar.tsx
+│   │   │   └── ToolHeader.tsx
+│   │   │
+│   │   ├── services/
+│   │   │   ├── api.ts
+│   │   │   └── extensionHandoff.ts
+│   │   │
+│   │   ├── types/
+│   │   │
+│   │   ├── App.tsx
+│   │   ├── index.css
+│   │   └── main.tsx
+│   │
+│   ├── .env.example
 │   ├── package.json
+│   ├── package-lock.json
+│   ├── tsconfig.json
 │   └── vite.config.ts
+│
 ├── scripts/
-│   └── start-codespace.sh      # Codespaces startup script
+│   ├── start-codespace.sh
+│   ├── build-extension.js
+│   └── qa-server.js
+│
 ├── src/
-│   ├── db.ts                   # Database setup and access
-│   ├── index.ts                # Backend entry point
-│   ├── plateService.ts         # Naming service
-│   └── router.ts               # API routes
+│   ├── db.ts
+│   ├── plateService.ts
+│   ├── postgresDb.ts
+│   ├── router.ts
+│   ├── sqliteDb.ts
+│   ├── swagger.ts
+│   └── userRateLimiter.ts
+│
+├── .env.example
 ├── .gitignore
-├── .nvmrc                      # Node.js version (22)
-├── Blueprint.txt               # Project specification
+├── .nvmrc
 ├── jest.config.ts
 ├── LICENSE
-├── package.json                # Backend scripts and dependencies
+├── package.json
 ├── package-lock.json
 ├── tsconfig.json
 └── README.md
 ```
 
-The structure highlights the principal files. Other test and configuration files may also be present. The `dist/`, `node_modules/` and `openplate.db` entries are generated at build or run time.
+The structure above highlights the principal application files. Additional components, tests, configurations, and implementation files may exist.
+
+Generated directories and runtime files such as `node_modules/`, `dist/`, and local database files should not be committed.
 
 ---
 
 ## Prerequisites
 
-- **Node.js 22 or newer.** This is a hard requirement: `better-sqlite3` v13 declares `node >=22`, and running it on Node 20 crashes the process (see [Troubleshooting](#segmentation-fault-on-startup)).
-- **npm** (included with Node.js).
-- **Git**.
-- A terminal or code editor. Visual Studio Code is recommended.
+Before setting up OpenPlate, ensure that the following tools are installed:
 
-Check your versions:
+- **Node.js 22.x**
+- **npm 10.x or compatible**
+- **Git**
+- **Visual Studio Code** (recommended)
+
+Check the installed versions:
 
 ```bash
-node --version    # must print v22.x.x or newer
+node --version
 npm --version
 git --version
 ```
 
-The `.nvmrc` file pins the intended major version. If you use `nvm`, run `nvm use` in the project root.
+The repository contains an `.nvmrc` file specifying Node.js 22.
+
+If you use a Node version manager:
+
+```bash
+nvm install 22
+nvm use 22
+```
+
+Node.js 22 is important because the project uses native dependencies, including `better-sqlite3`.
 
 ---
 
-## Quick Start
+## Getting Started
+
+### 1. Clone the Repository
 
 Clone the repository:
 
 ```bash
-git clone https://github.com/dasher06/dapa_open_plate.git
+git clone https://github.com/dataparts/dapa_open_plate.git
 cd dapa_open_plate
 ```
 
-The Codespaces setup currently lives on the `docs/update-readme` branch. Until it is merged into `main`, check it out:
+For development against the personal staging repository:
 
 ```bash
-git checkout docs/update-readme
+git clone https://github.com/trinab-shan/dapa_open_plate.git
+cd dapa_open_plate
+git checkout dev
 ```
 
-Install backend dependencies:
+### 2. Install Backend Dependencies
+
+From the project root:
 
 ```bash
 npm ci
 ```
 
-Install frontend dependencies:
+### 3. Install Frontend Dependencies
 
 ```bash
 npm --prefix frontend ci
 ```
 
-Let both commands finish. Do not interrupt `npm ci` with `Ctrl+C`, because that leaves `node_modules` partially installed.
+Wait for both dependency installation processes to finish.
+
+### 4. Configure Environment Variables
+
+Inspect the supplied environment templates:
+
+```text
+.env.example
+frontend/.env.example
+```
+
+Create the required local environment files based on the variables documented in those templates.
+
+Do not commit private `.env` files.
+
+### 5. Start the Application
+
+Start the backend and frontend separately as explained in the following sections.
 
 ---
 
-## Run Locally on Windows
+## Running Locally on Windows
 
-These instructions use PowerShell and Visual Studio Code.
+These instructions use Windows PowerShell and Visual Studio Code.
 
-### 1. Install Node.js 22
-
-Install Node.js 22 and verify it:
+### 1. Open the Project
 
 ```powershell
-node --version
-npm --version
+cd D:\DataParts\Open-Plate
 ```
 
-If you use a Node version manager, switch to Node.js 22 before installing dependencies.
-
-### 2. Clone the repository
-
-```powershell
-git clone https://github.com/dasher06/dapa_open_plate.git
-cd dapa_open_plate
-git checkout docs/update-readme
-```
-
-### 3. Install dependencies
+### 2. Install Dependencies
 
 ```powershell
 npm ci
 npm --prefix frontend ci
 ```
 
-### 4. Start the backend
+### 3. Start the Backend
 
-In a terminal at the repository root:
+Open the first terminal at the project root:
 
 ```powershell
 npm run dev
 ```
 
-The API is expected at `http://localhost:3000`. Verify it at `http://localhost:3000/health`. Keep this terminal open.
+The backend development server starts at:
 
-### 5. Start the frontend
+```text
+http://localhost:3000
+```
 
-In a second terminal at the repository root:
+Swagger UI:
+
+```text
+http://localhost:3000/docs
+```
+
+Keep this terminal running.
+
+### 4. Start the Frontend
+
+Open a second terminal:
 
 ```powershell
+cd D:\DataParts\Open-Plate
 npm run frontend:dev
 ```
 
-Open `http://localhost:5173`.
+Vite starts the frontend development server at:
 
-### Note on `npm run codespace`
+```text
+http://localhost:5173
+```
 
-The `npm run codespace` script uses Bash and is intended for the Codespaces Linux environment. On Windows, run the backend and frontend in two separate PowerShell terminals as shown above. Use WSL if you want to run the Bash script.
+### 5. Open OpenPlate
+
+Visit:
+
+```text
+http://localhost:5173
+```
+
+The frontend communicates with the backend through the configured API client and development proxy.
+
+**Important:** The frontend and backend must both be running for API-dependent application features to work.
 
 ---
 
-## Run Locally on macOS and Linux
+## Running Locally on macOS and Linux
 
-### 1. Clone and install
+### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/dasher06/dapa_open_plate.git
+git clone https://github.com/dataparts/dapa_open_plate.git
 cd dapa_open_plate
-git checkout docs/update-readme
+```
 
-nvm use          # optional: reads .nvmrc and switches to Node 22
+### 2. Select Node.js 22
+
+```bash
+nvm install 22
+nvm use 22
+```
+
+### 3. Install Dependencies
+
+```bash
 npm ci
 npm --prefix frontend ci
 ```
 
-### 2. Start the backend
+### 4. Start the Backend
 
 ```bash
 npm run dev
 ```
 
-The API is available at `http://localhost:3000`.
-
-### 3. Start the frontend
+### 5. Start the Frontend
 
 In another terminal:
 
 ```bash
+cd dapa_open_plate
 npm run frontend:dev
 ```
 
-Open `http://localhost:5173`.
+### 6. Access the Application
 
-### 4. Verify the API
+Frontend:
 
-```bash
-curl http://localhost:3000/health
+```text
+http://localhost:5173
 ```
 
-A successful response means the backend is running.
+Backend:
+
+```text
+http://localhost:3000
+```
+
+Swagger documentation:
+
+```text
+http://localhost:3000/docs
+```
 
 ---
 
-## Run with GitHub Codespaces
+## Running with GitHub Codespaces
 
-GitHub Codespaces provides a cloud development environment with the repository and its tools available in browser-based VS Code. No local setup is required.
+OpenPlate includes a development-container configuration intended to simplify setup in GitHub Codespaces.
 
-The repository is public, so any GitHub account can create a Codespace on it. Usage counts against that account's own free Codespaces quota.
+### 1. Open the Repository
 
-### How the environment is configured
+Visit:
 
-- `.devcontainer/devcontainer.json` uses the image `mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm`, which provides Node.js 22.
-- The container runs `npm ci && npm --prefix frontend ci` automatically after creation.
-- Ports `3000` (API) and `5173` (frontend) are forwarded.
-- `.nvmrc` contains `22`.
+https://github.com/dataparts/dapa_open_plate
 
-### 1. Create a Codespace
+Alternatively, use the personal development repository:
 
-1. Open **https://github.com/dasher06/dapa_open_plate**.
-2. Use the branch dropdown to select the branch containing the Codespaces setup. This is `docs/update-readme` until it is merged into `main`.
+https://github.com/trinab-shan/dapa_open_plate
+
+### 2. Create a Codespace
+
+1. Open the repository on GitHub.
+2. Select the desired development branch.
 3. Click **Code**.
 4. Open the **Codespaces** tab.
-5. Click **Create codespace on `<branch>`**.
+5. Select **Create codespace**.
 
-> **Important:** The Codespace must be created from a branch that contains the Node 22 `devcontainer.json`. A Codespace created from a branch without it uses Node 20, and the backend will crash with a segmentation fault.
+### 3. Wait for Environment Setup
 
-If the Codespaces option is missing, sign in to GitHub and check that Codespaces is available for your account.
+The development container is configured through:
 
-### 2. Wait for setup to finish
+```text
+.devcontainer/devcontainer.json
+```
 
-The first setup can take several minutes while the container is built and dependencies are installed. Wait until the terminal prompt appears.
+The configuration is intended to provide a Node.js development environment and install the project's dependencies.
 
-Confirm the Node version:
+Verify the active runtime:
 
 ```bash
 node --version
 ```
 
-Expected output:
+Expected major version:
 
 ```text
 v22.x.x
 ```
 
-If it prints `v20.x.x`, rebuild the container: press `Ctrl+Shift+P`, run **Codespaces: Rebuild Container**, wait for it to finish, and check again.
+### 4. Start the Application
 
-### 3. Start the application
-
-In the Codespaces terminal, run:
+Run:
 
 ```bash
 npm run codespace
 ```
 
-The startup script:
+The Codespaces startup script is responsible for coordinating backend and frontend startup.
 
-1. Builds the backend TypeScript source (`tsc`).
-2. Starts the backend on port `3000`.
-3. Waits for the `/health` endpoint to report healthy.
-4. Starts the Vite frontend on port `5173`.
-5. Keeps both services running while the terminal process stays active.
+### 5. Access the Application
 
-Expected output:
+Open the **Ports** panel in VS Code.
+
+The application uses:
+
+| Service | Port |
+|---|---:|
+| Backend API | 3000 |
+| Frontend | 5173 |
+
+Open the forwarded frontend URL to access OpenPlate.
+
+### 6. Stop the Application
+
+Use:
 
 ```text
-Building backend...
-Starting backend on port 3000...
-Backend is healthy at http://127.0.0.1:3000/health
-Starting frontend...
+Ctrl + C
 ```
 
-### 4. Open the app
-
-1. Open the **Ports** tab in VS Code.
-2. Find port `5173`.
-3. Open its forwarded address in your browser (a popup may also offer this).
-
-The backend's forwarded address on port `3000` can be used for API access and health checks.
-
-### 5. Stop the application
-
-Press `Ctrl+C` in the terminal running `npm run codespace`. The script stops its child processes when it exits.
-
-### Notes
-
-- Creating a Codespace does not start the app automatically. Run `npm run codespace` after it opens.
-- Changes to `.devcontainer/devcontainer.json` only take effect when a Codespace is created or rebuilt. Existing Codespaces keep their old image until rebuilt.
+in the terminal running the startup script.
 
 ---
 
-## API Reference
+## REST API Reference
 
-The backend exposes a versioned REST API under `/api/v1`.
+OpenPlate exposes a versioned REST API.
+
+Base path:
+
+```text
+/api/v1
+```
+
+The backend provides HTTP endpoints for supported naming operations.
+
+### Backend Base URL
+
+Local development:
+
+```text
+http://localhost:3000
+```
 
 ### Health Check
 
@@ -423,23 +836,25 @@ The backend exposes a versioned REST API under `/api/v1`.
 GET /health
 ```
 
-Checks whether the backend is responding.
+The health endpoint is intended to verify backend availability.
+
+Example:
 
 ```bash
 curl http://localhost:3000/health
 ```
 
-In Codespaces, use the forwarded port URL when accessing the backend from outside the container.
+### Filename Generation
 
-### Generate a Naming Record
+The primary naming API is exposed through the versioned plate route:
 
 ```http
 POST /api/v1/plate
 ```
 
-Creates a naming record and returns the generated filename and a record identifier.
+This endpoint creates a naming record using the supported request schema.
 
-The request body must follow the schema implemented by the API. See `src/router.ts`, `src/plateService.ts` and `Blueprint.txt` for the exact fields and validation rules. Illustrative request shape:
+Illustrative request:
 
 ```json
 {
@@ -447,7 +862,7 @@ The request body must follow the schema implemented by the API. See `src/router.
 }
 ```
 
-A successful response includes the generated filename and a unique identifier for retrieving the record.
+The actual accepted request fields and validation requirements must follow the backend implementation.
 
 ### Retrieve a Naming Record
 
@@ -455,269 +870,468 @@ A successful response includes the generated filename and a unique identifier fo
 GET /api/v1/plate/:id
 ```
 
+Example:
+
 ```bash
 curl http://localhost:3000/api/v1/plate/YOUR_RECORD_ID
 ```
 
-Replace `YOUR_RECORD_ID` with the identifier returned by the create endpoint.
+Replace `YOUR_RECORD_ID` with the identifier returned by the corresponding creation operation.
 
 ### API Documentation
 
-If Swagger UI is enabled in the running backend, it is available at:
+The backend includes Swagger/OpenAPI documentation support.
+
+When the documentation route is enabled:
 
 ```text
 http://localhost:3000/docs
 ```
 
-Check the backend implementation if the route differs in your version.
+The Swagger interface provides an interactive view of the documented API operations and schemas.
+
+For exact request and response structures, use the API implementation and generated OpenAPI documentation as the source of truth.
 
 ---
 
-## Naming Convention
+## Configuration and Environment Variables
 
-Open Plate separates a filename into meaningful components. The project specification describes the general format as:
+OpenPlate separates frontend and backend configuration.
+
+### Backend Configuration
+
+The backend is configured through its environment and application configuration.
+
+Important implementation files:
+
+| File | Responsibility |
+|---|---|
+| `src/index.ts` | Backend entry point |
+| `src/router.ts` | API routes |
+| `src/plateService.ts` | Naming service |
+| `src/db.ts` | Database integration |
+| `src/sqliteDb.ts` | SQLite database module |
+| `src/postgresDb.ts` | PostgreSQL database module |
+| `src/swagger.ts` | API documentation |
+| `src/userRateLimiter.ts` | Rate-limiting functionality |
+
+### Frontend Configuration
+
+Important frontend files:
+
+| File | Responsibility |
+|---|---|
+| `frontend/vite.config.ts` | Vite configuration and development proxy |
+| `frontend/src/services/api.ts` | API communication |
+| `frontend/src/services/extensionHandoff.ts` | Extension handoff integration |
+| `frontend/.env.example` | Frontend environment template |
+
+The frontend environment template should be consulted before configuring an API base URL.
+
+Vite exposes browser-side environment variables through its supported environment-variable mechanism.
+
+Never place database credentials, private API keys, or other secrets in frontend environment variables.
+
+### Node.js Configuration
+
+The repository contains:
 
 ```text
-<platform>_<place>_<persona>_<purpose>[_extras...]_<language>_<date>.<ext>
+.nvmrc
 ```
 
-The components are the platform, place, persona, purpose, optional extras, language, date and file extension.
+This file specifies the intended Node.js major version.
 
-Example from the project specification:
-
-```text
-google chrome passwords.csv
-    ↓
-dapa_gogl_chrm_pswd_usen_6811.csv
-```
-
-The exact transformation rules, abbreviations, fallback behavior and date encoding are defined by the implementation and `Blueprint.txt`. Use the naming logic and its tests as the authoritative reference.
+The development-container configuration should remain compatible with the Node.js version required by native dependencies.
 
 ---
 
-## Configuration
+## Database and Persistence
 
-### Backend
+OpenPlate includes database integration for managing naming records.
 
-Key files:
+### SQLite
 
-- `src/index.ts` — backend entry point.
-- `src/router.ts` — API routes.
-- `src/db.ts` — database setup.
-- `src/plateService.ts` — naming and persistence logic.
-- `tsconfig.json` — TypeScript compiler configuration.
-
-The backend listens on the port in the `PORT` environment variable. The Codespaces startup script sets it to `3000`.
-
-### Frontend
-
-Key files:
-
-- `frontend/vite.config.ts` — Vite dev server and API proxy.
-- `frontend/src/services/api.ts` — frontend API client.
-- `frontend/.env.example` — example frontend environment configuration.
-
-The frontend dev server uses port `5173`. To use a custom API base URL, check `frontend/.env.example` for the supported variable.
-
-Do not put credentials or secrets in frontend environment variables. Anything exposed to the browser is public.
-
-### Node.js Version
-
-`.nvmrc` pins the major version:
+The project uses:
 
 ```text
-22
+better-sqlite3
 ```
 
-`.devcontainer/devcontainer.json` uses a matching Node 22 image. If you change the Node version, verify compatibility with native dependencies, especially `better-sqlite3`, and update both files together.
+SQLite is the primary embedded database dependency.
 
-### Database
+Its responsibilities include:
 
-Open Plate uses SQLite through `better-sqlite3`. The database file (`openplate.db`) is runtime data created by the backend and should not be committed.
+- Storing supported naming records.
+- Persisting record information.
+- Supporting record retrieval.
+- Providing a lightweight database layer.
+
+SQLite is suitable for local development and appropriately scoped deployments where the database file is stored on persistent storage.
+
+### PostgreSQL
+
+The repository also includes the PostgreSQL driver:
+
+```text
+pg
+```
+
+and a PostgreSQL-related implementation module.
+
+The presence of this driver does not mean PostgreSQL is automatically configured or active. The selected database provider depends on the application's actual database configuration.
+
+### Database Files
+
+Local database files are runtime data.
+
+They should not be committed to GitHub.
+
+For production environments, persistent database storage, backup procedures, access control, and recovery mechanisms must be configured according to the hosting environment.
 
 ---
 
 ## Testing
 
-Run the backend test suite:
+OpenPlate includes automated testing using Jest and Supertest.
+
+The test suite is located primarily in:
+
+```text
+focus/
+```
+
+### Run the Backend Test Suite
+
+From the repository root:
 
 ```bash
 npm test
 ```
 
-Watch mode:
+### Run Tests in Watch Mode
 
 ```bash
 npm run test:watch
 ```
 
-Build the backend:
+### Run Backend Tests and Build
 
 ```bash
+npm test
 npm run build
 ```
 
-Build the frontend:
+### Build the Frontend
 
 ```bash
 npm run frontend:build
 ```
 
-Tests use Jest and Supertest and live under `focus/`. Before submitting changes, run the relevant tests and builds and check that no local database files or build output are staged.
+### Extension Build
+
+```bash
+npm run extension:build
+```
+
+### Extension QA
+
+```bash
+npm run extension:qa
+```
+
+### Recommended Development Verification
+
+Before submitting changes:
+
+1. Run the relevant automated tests.
+2. Verify backend compilation.
+3. Verify frontend production compilation.
+4. Test the affected application workflows.
+5. Review the Git diff.
+6. Ensure generated files and secrets are not committed.
 
 ---
 
-## Production Build
+## Production Builds
 
-### Backend
+OpenPlate supports separate backend and frontend build processes.
+
+### Backend Production Build
 
 ```bash
 npm run build
 ```
 
-TypeScript compiles into `dist/`. The compiled backend entry point is `dist/src/index.js`:
+This runs the TypeScript compiler using the root TypeScript configuration.
 
-```bash
-PORT=3000 node dist/src/index.js
+The resulting output directory is:
+
+```text
+dist/
 ```
 
-### Frontend
+The actual compiled entry-point path is determined by the root TypeScript configuration.
+
+The configured `start` script is:
+
+```bash
+npm start
+```
+
+which executes:
+
+```text
+node dist/index.js
+```
+
+### Frontend Production Build
 
 ```bash
 npm run frontend:build
 ```
 
-Vite writes production assets to `frontend/dist`.
+The frontend build performs:
 
-These commands prepare build output only. They do not deploy the application. A production deployment needs a backend host, frontend hosting, persistent database storage, environment variables and appropriate security controls.
+1. TypeScript compilation and type checking.
+2. Vite production bundling.
+3. Static asset generation.
+
+The generated frontend output is:
+
+```text
+frontend/dist/
+```
+
+### Production Deployment Considerations
+
+The build commands prepare the application for deployment but do not independently establish a production hosting environment.
+
+A production deployment requires:
+
+- Suitable backend hosting.
+- Frontend hosting.
+- Correct API configuration.
+- Persistent database storage.
+- Environment-variable configuration.
+- Appropriate security controls.
+- Monitoring and backup procedures.
+
+---
+
+## Chrome Extension
+
+The repository includes extension-related build and quality-assurance scripts.
+
+### Build the Extension
+
+```bash
+npm run extension:build
+```
+
+### Run Extension QA
+
+```bash
+npm run extension:qa
+```
+
+Extension-related implementation and build behavior are maintained within the repository's extension code and scripts.
+
+The extension should be treated as a separate integration surface from the primary web application.
 
 ---
 
 ## Troubleshooting
 
-### Segmentation fault on startup
+### Backend Does Not Start
 
-**Symptom:** `npm run codespace` builds the backend, then fails with:
-
-```text
-Segmentation fault (core dumped)
-Backend exited before becoming healthy.
-```
-
-and the backend log is empty.
-
-**Cause:** the environment is running Node.js 20 (or older), but `better-sqlite3` requires Node.js 22 or newer. The native module crashes the process while loading, before the app prints anything. During `npm ci` you will see a warning like:
-
-```text
-npm warn EBADENGINE Unsupported engine {
-npm warn EBADENGINE   package: 'better-sqlite3@13.0.3',
-npm warn EBADENGINE   required: { node: '>=22' },
-npm warn EBADENGINE   current: { node: 'v20.19.2', npm: '10.8.2' }
-npm warn EBADENGINE }
-```
-
-**Fix:**
+Check the installed Node.js version:
 
 ```bash
-nvm install 22
-nvm use 22
-node --version          # confirm v22.x.x
-rm -rf node_modules dist
-npm ci                  # let it finish
-npm run codespace
+node --version
 ```
 
-If `nvm` is not available, install Node 22 with another version manager such as `fnm`.
+Use Node.js 22.
 
-**Permanent fix for Codespaces:** create the Codespace from a branch that contains the Node 22 `.devcontainer/devcontainer.json`, or rebuild an existing one with **Codespaces: Rebuild Container** (`Ctrl+Shift+P`).
-
-### `sh: 1: tsc: not found`
-
-**Cause:** `node_modules` is incomplete, usually because `npm ci` was interrupted.
-
-**Fix:**
+Reinstall dependencies if necessary:
 
 ```bash
-rm -rf node_modules dist
 npm ci
 ```
 
-Wait for it to complete. Also run `npm --prefix frontend ci` if the frontend dependencies are missing.
+### Frontend Cannot Reach the Backend
 
-### A new Codespace still uses Node 20
+Verify that:
 
-The Codespace was created from a branch without the updated `devcontainer.json`, or it was created before the change was pushed. Delete it and create a new one from the correct branch, or run **Codespaces: Rebuild Container**.
-
-### `Cannot find module .../dist/index.js`
-
-The compiled entry point is `dist/src/index.js`, not `dist/index.js`. Run the build and confirm:
-
-```bash
-npm run build
-find dist -maxdepth 3 -type f -name 'index.js'
-```
-
-The startup script must reference the entry point the build actually generates.
-
-### Backend health check fails
-
-Check the backend log and that the API is listening on port `3000`:
-
-```bash
-curl -i http://127.0.0.1:3000/health
-```
-
-If the backend exits, read its log before restarting.
-
-### Frontend cannot reach the API
-
-Check that:
-
-- The backend is running on port `3000`.
-- The frontend dev server is running on port `5173`.
-- The Vite proxy configuration points at the correct backend URL.
+- The backend is running.
+- The backend is listening on port `3000`.
+- The frontend is running on port `5173`.
+- The Vite proxy points to the correct backend address.
 - The frontend API client uses the expected base URL.
 
-### `npm ci` fails
+### Port 3000 Is Already in Use
 
-Confirm the active Node.js version is 22 or newer and that both `package-lock.json` files are present. Run the backend and frontend installs separately to see which one fails.
+Identify the process using the port and stop it if appropriate before restarting the backend.
 
-### Codespaces option is missing
+### Port 5173 Is Already in Use
 
-Sign in to GitHub, open the repository and select **Code → Codespaces**. If the option is unavailable, check your account's Codespaces access and quota.
+Check for an existing Vite development server.
+
+You can use another available port if necessary, but ensure that the frontend is configured to communicate with the correct backend.
+
+### `tsc` Is Not Recognized
+
+Install the project dependencies:
+
+```bash
+npm ci
+npm --prefix frontend ci
+```
+
+### Native SQLite Dependency Errors
+
+Check that the environment uses Node.js 22.
+
+Reinstall the backend dependencies:
+
+```bash
+npm ci
+```
+
+### Frontend Build Fails
+
+Run the build from the repository root:
+
+```bash
+npm run frontend:build
+```
+
+Inspect the TypeScript error output and resolve the underlying type or configuration issue rather than suppressing compiler errors.
+
+### Swagger Documentation Is Unavailable
+
+Check:
+
+- The backend is running.
+- Swagger initialization is enabled.
+- The documentation route is correctly configured.
+- The actual documentation URL matches the backend implementation.
 
 ---
 
-## Security and Data Storage
+## Security Considerations
 
-- Do not commit `.env` files containing private configuration or credentials.
-- Do not commit local SQLite database files.
-- Keep dependency lockfiles under version control.
-- Review changes before committing or pushing.
-- Treat frontend environment variables as public.
-- Add authentication, authorization, input validation and deployment controls before exposing the API to untrusted users.
+OpenPlate includes several dependencies that support backend security and request handling.
 
-Open Plate is a development project. Production use should include a security review, monitoring and a database backup strategy.
+These include:
+
+- Helmet for HTTP security headers.
+- CORS for cross-origin request configuration.
+- Express Rate Limit for request-rate controls.
+- TypeScript for static type checking.
+
+The following practices should be followed:
+
+1. Never commit private environment files.
+2. Never expose database credentials through frontend configuration.
+3. Do not commit local SQLite database files.
+4. Validate incoming API requests.
+5. Apply suitable access controls to protected operations.
+6. Configure CORS appropriately for the deployment environment.
+7. Review dependency vulnerabilities.
+8. Protect database files and backups.
+9. Monitor API errors and unexpected traffic.
+10. Use persistent storage for production database files.
+
+### Database Deployment Warning
+
+SQLite databases must reside on persistent storage.
+
+A temporary or ephemeral serverless filesystem must not be treated as a reliable database storage location.
+
+Any deployment architecture must explicitly address database persistence, backups, and recovery.
+
+---
 
 ## Contributing
 
+Contributions and improvements are welcome.
+
+### Development Workflow
+
 1. Fork the repository or create a development branch.
-2. Make a focused change.
-3. Install dependencies.
-4. Run the relevant tests and builds.
-5. Review your changes for secrets and generated files.
-6. Commit and open a pull request.
+2. Clone the repository.
+3. Install backend and frontend dependencies.
+4. Implement a focused change.
+5. Run relevant tests.
+6. Build the affected application components.
+7. Review the changes.
+8. Commit and push the branch.
+9. Open a pull request.
+
+### Example
+
+Create a feature branch:
 
 ```bash
-git checkout -b feature/your-change
+git checkout -b feature/your-feature
+```
+
+Install dependencies:
+
+```bash
 npm ci
 npm --prefix frontend ci
+```
+
+Run tests:
+
+```bash
 npm test
+```
+
+Build the backend and frontend:
+
+```bash
 npm run build
 npm run frontend:build
 ```
 
+Commit your changes:
+
+```bash
+git add .
+git commit -m "Describe your changes"
+git push origin feature/your-feature
+```
+
+Submit a pull request with a clear explanation of the changes.
+
+### Contribution Guidelines
+
+- Preserve the OpenPlate Spec 3.0 naming contract.
+- Avoid changing naming behavior without updating the relevant tests and documentation.
+- Keep frontend components maintainable.
+- Keep backend business logic separate from routing where appropriate.
+- Avoid introducing unnecessary dependencies.
+- Do not commit secrets, local databases, or generated build artifacts.
+- Provide meaningful commit messages.
+- Document changes that affect public API behavior.
 
 ---
 
-**Open Plate - consistent filenames, a reusable API, and a streamlined developer workflow.**
+## License
+
+This project is licensed under the MIT License.
+
+See the [`LICENSE`](LICENSE) file for the complete license terms.
+
+---
+
+## Project
+
+**OpenPlate — Universal File Naming Standard & API**
+
+A standardized approach to file naming, built for consistent digital organization, developer integration, and automated workflows.
+
+**Built to make every filename structured, predictable, and meaningful.**

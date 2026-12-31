@@ -19,12 +19,13 @@
   },
 
   "include": [
-    "src/**/*",
-    "focus/**/*"
+    "src/**/*"
   ],
 
   "exclude": [
     "node_modules",
-    "dist"
+    "dist",
+    "focus",
+    "extension"
   ]
 }

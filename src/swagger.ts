@@ -17,7 +17,7 @@ const options: swaggerJsdoc.Options = {
         ],
     },
 
-    apis: ["./src/router.ts"],
+    apis: ["./src/router.ts", "./src/auth/authRouter.ts", "./src/history/historyRouter.ts"],
 };
 
 const swaggerSpec = swaggerJsdoc(options);

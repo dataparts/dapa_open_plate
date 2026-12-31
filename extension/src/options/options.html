@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenPlate Settings</title>
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="options-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="options-sidebar" aria-label="Settings sections">
+      <div class="sidebar-brand">
+        <span class="brand-logo-badge">
+          <img src="../icons/icon-48.png" alt="OpenPlate logo" width="30" height="30" class="brand-logo" />
+        </span>
+        <div>
+          <span class="brand-name">OpenPlate</span>
+          <span class="brand-sub">Extension Settings</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" role="tablist" aria-orientation="vertical" aria-label="Settings Navigation">
+        <button type="button" role="tab" class="nav-btn active" data-section="general" aria-selected="true">General</button>
+        <button type="button" role="tab" class="nav-btn" data-section="sites" aria-selected="false">Sites</button>
+        <button type="button" role="tab" class="nav-btn" data-section="naming" aria-selected="false">Naming</button>
+        <button type="button" role="tab" class="nav-btn" data-section="account" aria-selected="false">Account &amp; sync</button>
+        <button type="button" role="tab" class="nav-btn" data-section="privacy" aria-selected="false">Privacy</button>
+        <button type="button" role="tab" class="nav-btn" data-section="about" aria-selected="false">About</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" id="btnResetDefaults" class="btn-secondary btn-full">Reset to defaults</button>
+        <div id="resetConfirmBox" class="reset-confirm-box" hidden>
+          <p class="reset-confirm-msg">Reset all settings to defaults?</p>
+          <div class="reset-confirm-actions">
+            <button type="button" id="btnConfirmReset" class="btn-danger btn-sm">Confirm</button>
+            <button type="button" id="btnCancelReset" class="btn-secondary btn-sm">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="options-main">
+      <header class="main-header">
+        <div>
+          <h1 id="sectionHeading" class="main-title">General</h1>
+          <p id="sectionSubheading" class="main-subtitle">Download naming mode, prompt timeout, and file protection.</p>
+        </div>
+        <div id="saveFeedback" class="save-feedback" role="status" aria-live="polite" hidden>Saved</div>
+      </header>
+
+      <!-- SECTION: GENERAL -->
+      <section id="sec-general" class="options-section">
+        <div class="glass-card">
+          <h2 class="card-title">Download Naming Mode</h2>
+          <div class="form-row">
+            <label for="selectGlobalMode" class="field-label">Default mode</label>
+            <select id="selectGlobalMode" class="field-control">
+              <option value="ask">Ask each time (Default)</option>
+              <option value="auto">Auto (Rename high-confidence downloads automatically)</option>
+              <option value="off">Off (Keep original server filenames)</option>
+            </select>
+            <p class="field-help">Controls how OpenPlate handles new browser downloads unless overridden per site.</p>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-row">
+              <label for="inputTimeoutSeconds" class="field-label">Prompt timeout (seconds)</label>
+              <input type="number" id="inputTimeoutSeconds" class="field-control" min="10" max="60" value="20" />
+              <p class="field-help">Wait time (10–60s) before falling back automatically.</p>
+            </div>
+            <div class="form-row">
+              <label for="selectFallbackAction" class="field-label">Timeout fallback</label>
+              <select id="selectFallbackAction" class="field-control">
+                <option value="cancel">Cancel download (Never silently download original)</option>
+                <option value="rename">Use suggested OpenPlate name</option>
+              </select>
+              <p class="field-help">Action taken if the prompt times out without approval.</p>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label for="selectConflictAction" class="field-label">File collision handling</label>
+            <select id="selectConflictAction" class="field-control">
+              <option value="uniquify">Uniquify (Add counter like (1) if file exists)</option>
+              <option value="prompt">Prompt (Open OS Save As dialog on collision)</option>
+            </select>
+            <p class="field-help">OpenPlate never silently overwrites existing files.</p>
+          </div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="chkIncludeExecutables" />
+            <label for="chkIncludeExecutables" class="checkbox-label">
+              <span>Include executables and installers (.exe, .msi, .dmg, .pkg, .sh)</span>
+              <span class="field-help">Skipped by default so installer filenames remain untouched.</span>
+            </label>
+          </div>
+
+          <p class="field-help">Note: If another extension also renames downloads, it can conflict — the last extension installed or enabled wins.</p>
+        </div>
+      </section>
+
+      <!-- SECTION: SITES -->
+      <section id="sec-sites" class="options-section" hidden>
+        <div class="glass-card">
+          <h2 class="card-title">Excluded Sites</h2>
+          <p class="card-subtitle">OpenPlate never intercepts or renames downloads from these domains.</p>
+          <div class="inline-add-row">
+            <input type="text" id="inputExcludedDomain" class="field-control" placeholder="e.g. internal.company.com" aria-label="Domain to exclude" />
+            <button type="button" id="btnAddExcluded" class="btn-primary">Exclude site</button>
+          </div>
+          <div id="excludedSitesList" class="list-stack"></div>
+        </div>
+
+        <div class="glass-card">
+          <h2 class="card-title">Remembered Per-Site Choices</h2>
+          <p class="card-subtitle">Custom modes, categories, or creators saved for specific websites.</p>
+          <div id="rememberedSitesList" class="list-stack"></div>
+        </div>
+
+        <div class="glass-card">
+          <h2 class="card-title">Optional Smart-Context Grants</h2>
+          <p class="card-subtitle">Allow OpenPlate to read the active page title on specific sites when a filename has no descriptive words. Requires optional host permission per site.</p>
+          <div class="inline-add-row">
+            <input type="text" id="inputSmartDomain" class="field-control" placeholder="e.g. docs.example.com" aria-label="Domain for smart context" />
+            <button type="button" id="btnAddSmartContext" class="btn-secondary">Enable &amp; grant</button>
+          </div>
+          <div id="smartContextList" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- SECTION: NAMING -->
+      <section id="sec-naming" class="options-section" hidden>
+        <div class="glass-card">
+          <h2 class="card-title">OpenPlate Spec 3.0 Reference (Read-only)</h2>
+          <p class="card-subtitle">All website, API, and extension downloads follow the exact same deterministic schema:</p>
+
+          <div class="spec-banner">
+            <code>&lt;category&gt;_&lt;clear_full_word_title&gt;[_&lt;creator_or_event&gt;]_&lt;LANG&gt;_&lt;YYYY_MM_DD&gt;.&lt;extension&gt;</code>
+          </div>
+
+          <div class="anatomy-grid">
+            <div class="anatomy-chip"><span class="seg-category">category</span><span>Document class (ticket, invoice, report, audio, image, video, document, archive, other)</span></div>
+            <div class="anatomy-chip"><span class="seg-title">title</span><span>Full descriptive lowercase words joined by underscores</span></div>
+            <div class="anatomy-chip"><span class="seg-creator">creator_or_event</span><span>Optional organization, author, or event slug</span></div>
+            <div class="anatomy-chip"><span class="seg-lang">LANG</span><span>3-letter uppercase language code (e.g. ENG, TAM, KOR) before date</span></div>
+            <div class="anatomy-chip"><span class="seg-date">YYYY_MM_DD</span><span>ISO calendar date with underscores</span></div>
+            <div class="anatomy-chip"><span class="seg-ext">extension</span><span>Lowercase original file extension</span></div>
+          </div>
+
+          <div class="doc-link-row">
+            <a id="linkWebDocs" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary">Open Web Workspace &amp; Documentation</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: ACCOUNT & SYNC -->
+      <section id="sec-account" class="options-section" hidden>
+        <div class="glass-card">
+          <h2 class="card-title">Account &amp; Sync</h2>
+          <p id="accountStatusDesc" class="card-subtitle">Sign in on the OpenPlate website to sync your standardized filenames across devices.</p>
+
+          <div id="accountSignedOutBox" class="placeholder-box">
+            <span id="optionsSyncPill" class="sync-pill-lg">Local only</span>
+            <p class="field-help">All settings and recent file history are stored locally on this device.</p>
+            <div class="doc-link-row">
+              <a id="linkWebSignIn" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary">Sign in on the OpenPlate website to sync</a>
+            </div>
+          </div>
+
+          <div id="accountSignedInBox" class="placeholder-box" hidden>
+            <div class="list-item">
+              <div class="list-item-main">
+                <span id="accountUserEmail" class="list-item-title"></span>
+                <span id="accountSyncLabel" class="list-item-sub">Signed in, not synced yet</span>
+              </div>
+              <button type="button" id="btnSyncNow" class="btn-secondary btn-sm">Sync now</button>
+            </div>
+            <div class="doc-link-row">
+              <button type="button" id="btnSignOut" class="btn-secondary">Sign out</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: PRIVACY -->
+      <section id="sec-privacy" class="options-section" hidden>
+        <div class="glass-card">
+          <h2 class="card-title">Privacy &amp; Data Handling</h2>
+          <div class="privacy-list">
+            <div class="privacy-item">
+              <h3>What is read</h3>
+              <p>Only the browser download's suggested filename, MIME type, download URL host, and referrer host during the download event (plus page title only for sites you explicitly grant).</p>
+            </div>
+            <div class="privacy-item">
+              <h3>What stays on your device</h3>
+              <p>Page URLs, referrers, page titles, per-site rules, excluded domains, and local history never leave your browser.</p>
+            </div>
+            <div class="privacy-item">
+              <h3>What is sent</h3>
+              <p>Nothing is sent to any server while running in local-only mode. When cloud sync is enabled, only standardized filename records (never URLs or titles) are synced.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: ABOUT -->
+      <section id="sec-about" class="options-section" hidden>
+        <div class="glass-card">
+          <h2 class="card-title">About OpenPlate</h2>
+          <p class="card-subtitle">Deterministic, universal file naming for Chromium browsers.</p>
+          <div class="about-meta">
+            <div><span class="field-label">Version:</span> <span id="aboutVersion" class="mono-text">1.0.0</span></div>
+            <div><span class="field-label">Specification:</span> <span class="mono-text">OpenPlate Spec 3.0</span></div>
+          </div>
+          <div class="doc-link-row">
+            <a id="linkWebAbout" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary">Visit OpenPlate Website</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

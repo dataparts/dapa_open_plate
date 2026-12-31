@@ -1,38 +1,193 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
-  FileText,
-  Clock,
-  Copy,
-  Check,
-  X,
   Sparkles,
+  Binary,
+  ShieldCheck,
+  Clock,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
+  LogIn,
+  Cloud,
+  ChevronRight,
+  Wrench,
+  Shield,
+  Settings,
+  LayoutDashboard,
 } from "lucide-react";
-import { SessionPlateRecord } from "../types/plate";
+import { UserProfile } from "../types/plate";
+import { BrandLogo } from "./BrandLogo";
+
+export type NavItem = "overview" | "generate" | "decode" | "validate" | "history" | "settings";
+
+interface SidebarNavItem {
+  id: NavItem;
+  label: string;
+  description: string;
+  icon: React.ReactNode;
+  badge?: number;
+}
 
 interface SidebarProps {
+  // Mobile drawer
   isOpen: boolean;
   onClose: () => void;
-  recentRecords: SessionPlateRecord[];
-  onSelectRecord?: (record: SessionPlateRecord) => void;
+  // Navigation
+  activeNav: NavItem;
+  onSelectNav: (item: NavItem) => void;
+  // History count
+  recentCount: number;
+  // Account
+  user: UserProfile | null;
+  onOpenAuth: () => void;
+  onOpenAccount: () => void;
+  // Desktop collapse state
+  isCollapsed: boolean;
+  onToggleCollapse: () => void;
+  // Sync status label from shared store
+  syncStatusLabel?: string;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
   onClose,
-  recentRecords,
-  onSelectRecord,
+  activeNav,
+  onSelectNav,
+  recentCount,
+  user,
+  onOpenAuth,
+  onOpenAccount,
+  isCollapsed,
+  onToggleCollapse,
+  syncStatusLabel = "Local only",
 }) => {
-  const [copiedId, setCopiedId] = React.useState<string | null>(null);
+  const isAdvancedRoute = activeNav === "decode" || activeNav === "validate";
+  const [advancedManuallyOpen, setAdvancedManuallyOpen] = React.useState(false);
+  const isAdvancedOpen = isAdvancedRoute || advancedManuallyOpen;
 
-  const handleCopy = async (e: React.MouseEvent, text: string, id: string) => {
-    e.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      setCopiedId(null);
-    }
+  // Accessibility: Close mobile drawer on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  const overviewItem: SidebarNavItem = {
+      id: "overview",
+      label: "Overview",
+      description: "Explore OpenPlate and Spec 3.0",
+      icon: <LayoutDashboard size={20} />,
+  };
+
+  const primaryItem: SidebarNavItem = {
+      id: "generate" as NavItem,
+      label: "Rename Files",
+      description: "Generate standardized filenames",
+      icon: <Sparkles size={20} />,
+  };
+
+  const workspaceItems = [overviewItem, primaryItem];
+
+  const advancedItems = [
+    {
+      id: "decode" as NavItem,
+      label: "Decoder",
+      description: "Inspect plate components",
+      icon: <Binary size={20} />,
+    },
+    {
+      id: "validate" as NavItem,
+      label: "Validator",
+      description: "Compliance & syntax check",
+      icon: <ShieldCheck size={20} />,
+    },
+  ];
+
+  const secondaryItems = [
+    {
+      id: "history" as NavItem,
+      label: "History",
+      description: "Session & cloud history",
+      icon: <Clock size={20} />,
+      badge: recentCount > 0 ? recentCount : undefined,
+    },
+    {
+      id: "settings" as NavItem,
+      label: "Settings",
+      description: "Workspace & local preferences",
+      icon: <Settings size={20} />,
+    },
+  ];
+
+  const renderNavItem = (item: SidebarNavItem, nested = false) => {
+    const isActive = activeNav === item.id;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => {
+          onSelectNav(item.id);
+          if (isOpen) onClose();
+        }}
+        className={`sidebar-nav-item ${nested ? "sidebar-nav-item-nested" : ""} ${isActive ? "active" : ""}`}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: isCollapsed ? "center" : "flex-start",
+          gap: "12px",
+          padding: isCollapsed ? "12px 0" : nested ? "9px 14px 9px 27px" : "10px 14px",
+          borderRadius: "var(--radius-sm)",
+          fontSize: nested ? "13px" : "14px",
+          fontWeight: isActive ? 650 : 500,
+          backgroundColor: isActive ? "var(--sidebar-item-active-bg)" : "transparent",
+          color: isActive ? "var(--sidebar-item-active-text)" : "var(--sidebar-text)",
+          borderLeft: isActive ? "3px solid var(--sidebar-item-active-bar)" : "3px solid transparent",
+          transition: "all var(--transition-fast)",
+          position: "relative",
+          width: "100%",
+          minHeight: "44px",
+        }}
+        title={isCollapsed ? `${item.label} — ${item.description}` : undefined}
+        aria-label={item.label}
+        aria-current={isActive ? "page" : undefined}
+      >
+        <span
+          style={{
+            color: isActive ? "var(--accent-teal-bright)" : "var(--sidebar-text-muted)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
+        >
+          {item.icon}
+        </span>
+
+        <span className="sidebar-nav-label" style={{ flex: 1, textAlign: "left", whiteSpace: "nowrap" }}>
+          {item.label}
+        </span>
+
+        {item.badge !== undefined && (
+          <span
+            className="sidebar-badge"
+            style={{
+              fontSize: "11px",
+              fontWeight: 700,
+              padding: "1px 8px",
+              borderRadius: "12px",
+              backgroundColor: isActive ? "var(--accent-teal)" : "rgba(255, 255, 255, 0.12)",
+              color: "#FFFFFF",
+            }}
+          >
+            {item.badge}
+          </span>
+        )}
+      </button>
+    );
   };
 
   return (
@@ -44,69 +199,92 @@ export const Sidebar: React.FC<SidebarProps> = ({
           style={{
             position: "fixed",
             inset: 0,
-            backgroundColor: "rgba(16, 36, 58, 0.4)",
+            backgroundColor: "rgba(10, 15, 22, 0.65)",
             backdropFilter: "blur(4px)",
-            zIndex: 40,
+            WebkitBackdropFilter: "blur(4px)",
+            zIndex: 90,
           }}
           aria-hidden="true"
         />
       )}
 
+      {/* Sidebar Shell */}
       <aside
+        id="app-sidebar"
+        aria-label="Workspace Navigation"
+        className={`app-sidebar-charcoal ${isCollapsed ? "sidebar-collapsed" : "sidebar-expanded"} ${isOpen ? "sidebar-mobile-open" : ""}`}
         style={{
-          width: "290px",
-          backgroundColor: "var(--bg-sidebar)",
-          borderRight: "1px solid var(--border-default)",
+          background: "linear-gradient(180deg, var(--sidebar-bg-top) 0%, var(--sidebar-bg-bottom) 100%)",
+          borderRight: "1px solid var(--sidebar-border)",
+          color: "var(--sidebar-text)",
           display: "flex",
           flexDirection: "column",
           flexShrink: 0,
-          height: "100vh",
+          height: "100dvh",
           position: "sticky",
           top: 0,
-          zIndex: 50,
-          boxShadow: "var(--shadow-sm)",
-          transition: "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
-          transform: isOpen ? "translateX(0)" : undefined,
+          zIndex: 95,
+          boxShadow: "var(--shadow-sidebar)",
+          transition: "width var(--transition-normal), transform var(--transition-normal)",
+          overflowX: "hidden",
         }}
-        className={isOpen ? "sidebar-mobile-open" : "sidebar-desktop"}
       >
-        {/* Brand Header with Official Logo */}
+        {/* Brand Header */}
         <div
+          className="sidebar-brand-header"
           style={{
-            padding: "20px 20px 18px 20px",
-            borderBottom: "1px solid var(--border-subtle)",
+            height: isCollapsed ? "auto" : "76px",
+            padding: isCollapsed ? "14px 10px" : "0 18px",
+            borderBottom: "1px solid var(--sidebar-border)",
             display: "flex",
+            flexDirection: isCollapsed ? "column" : "row",
             alignItems: "center",
-            justifyContent: "space-between",
+            justifyContent: isCollapsed ? "center" : "space-between",
+            flexShrink: 0,
+            gap: isCollapsed ? "10px" : "12px",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <img
-              src="/logo.png"
-              alt="Open Plate logo"
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: isCollapsed ? "center" : "flex-start",
+              gap: "12px",
+              cursor: "pointer",
+              minWidth: 0,
+            }}
+            onClick={() => onSelectNav("overview")}
+            title="OpenPlate Universal Standard"
+          >
+            <BrandLogo
+              size={isCollapsed ? 28 : 36}
+              variant="onDark"
+              className="sidebar-brand-logo"
               style={{
-                width: "36px",
-                height: "36px",
-                objectFit: "contain",
-                flexShrink: 0,
+                transition: "width var(--transition-fast), height var(--transition-fast)",
               }}
             />
-            <div>
+            <div className="sidebar-brand-text" style={{ minWidth: 0, overflow: "hidden" }}>
               <div
                 style={{
-                  fontWeight: 600,
-                  fontSize: "15px",
-                  color: "var(--text-primary)",
-                  letterSpacing: "-0.01em",
+                  fontWeight: 800,
+                  fontSize: "22px",
+                  color: "#FFFFFF",
+                  letterSpacing: "-0.03em",
+                  lineHeight: 1.15,
+                  whiteSpace: "nowrap",
                 }}
               >
-                Open Plate
+                OpenPlate
               </div>
               <div
                 style={{
                   fontSize: "11px",
-                  color: "var(--text-secondary)",
-                  fontWeight: 500,
+                  color: "var(--accent-teal-bright)",
+                  fontWeight: 600,
+                  letterSpacing: "0.02em",
+                  whiteSpace: "nowrap",
+                  textTransform: "uppercase",
                 }}
               >
                 Universal Standard
@@ -114,236 +292,384 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           </div>
 
+          {/* Desktop Collapse / Expand Button */}
+          <button
+            onClick={onToggleCollapse}
+            className="sidebar-toggle-btn"
+            style={{
+              padding: "7px",
+              color: "var(--sidebar-text-muted)",
+              borderRadius: "var(--radius-sm)",
+              backgroundColor: "rgba(255, 255, 255, 0.04)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+              transition: "all var(--transition-fast)",
+            }}
+            title={isCollapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
+            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {isCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
+
+          {/* Mobile Close Button */}
           <button
             onClick={onClose}
+            className="sidebar-mobile-close-btn"
             style={{
               padding: "6px",
-              color: "var(--text-secondary)",
+              color: "var(--sidebar-text-muted)",
               borderRadius: "var(--radius-sm)",
               display: "none",
             }}
-            className="sidebar-close-button"
-            aria-label="Close sidebar"
+            aria-label="Close menu drawer"
           >
-            <X size={18} />
+            <X size={20} />
           </button>
         </div>
 
-        {/* Standard Info Banner - Fixed Overflow */}
-        <div
+        {/* Primary Navigation */}
+        <nav
           style={{
-            margin: "16px 16px 8px 16px",
-            padding: "10px 12px",
-            backgroundColor: "var(--bg-highlight)",
-            border: "1px solid var(--border-default)",
-            borderRadius: "var(--radius-sm)",
-            fontSize: "11.5px",
-            color: "var(--text-secondary)",
-            lineHeight: 1.45,
-            display: "flex",
-            alignItems: "flex-start",
-            gap: "8px",
-          }}
-        >
-          <Sparkles size={14} color="var(--accent-cyan)" style={{ flexShrink: 0, marginTop: "2px" }} />
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <span style={{ display: "block", marginBottom: "4px", fontWeight: 500 }}>Filename Format:</span>
-            <code
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: "10.5px",
-                fontWeight: 600,
-                color: "var(--text-primary)",
-                wordBreak: "break-all",
-                overflowWrap: "anywhere",
-                display: "block",
-                backgroundColor: "rgba(255, 255, 255, 0.8)",
-                padding: "3px 6px",
-                borderRadius: "var(--radius-xs)",
-                border: "1px solid var(--border-subtle)",
-              }}
-            >
-              place_persona_purpose_usen_DDMMYY.ext
-            </code>
-          </div>
-        </div>
-
-        {/* Session History Header */}
-        <div
-          style={{
-            padding: "14px 20px 8px 20px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div
-            style={{
-              fontSize: "11.5px",
-              fontWeight: 600,
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
-              color: "var(--text-secondary)",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-            }}
-          >
-            <Clock size={12} color="var(--accent-teal)" />
-            <span>Session History</span>
-          </div>
-          <span
-            style={{
-              fontSize: "11px",
-              padding: "2px 7px",
-              borderRadius: "10px",
-              backgroundColor: "var(--bg-surface-subtle)",
-              color: "var(--text-secondary)",
-              fontWeight: 500,
-              border: "1px solid var(--border-subtle)",
-            }}
-          >
-            {recentRecords.length}
-          </span>
-        </div>
-
-        {/* Records List */}
-        <div
-          style={{
-            flex: 1,
-            overflowY: "auto",
-            padding: "4px 12px 20px 12px",
+            padding: "16px 12px",
             display: "flex",
             flexDirection: "column",
             gap: "6px",
+            flexShrink: 0,
           }}
+          aria-label="Main Navigation"
         >
-          {recentRecords.length === 0 ? (
-            <div
+          <span className="sidebar-section-label">Workspace</span>
+          {workspaceItems.map((item) => renderNavItem(item))}
+
+          <div className="sidebar-nav-group">
+            <button
+              type="button"
+              className={`sidebar-nav-item sidebar-nav-group-toggle ${isAdvancedRoute ? "active" : ""}`}
+              onClick={() => setAdvancedManuallyOpen((open) => !open)}
+              aria-label="Advanced Tools"
+              aria-expanded={isAdvancedOpen}
+              aria-controls={isAdvancedOpen ? "advanced-tools-navigation" : undefined}
+              title={isCollapsed ? "Advanced Tools" : undefined}
               style={{
-                padding: "36px 16px",
-                textAlign: "center",
-                color: "var(--text-muted)",
-                fontSize: "13px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: isCollapsed ? "center" : "flex-start",
+                gap: "12px",
+                padding: isCollapsed ? "12px 0" : "10px 14px",
+                borderRadius: "var(--radius-sm)",
+                fontSize: "14px",
+                fontWeight: isAdvancedRoute ? 600 : 500,
+                color: "var(--sidebar-text)",
+                width: "100%",
+                minHeight: "44px",
+                textAlign: "left",
               }}
             >
-              <FileText size={24} style={{ margin: "0 auto 8px auto", opacity: 0.5 }} />
-              <div>No standardized files yet in this session.</div>
+              <span style={{ color: "var(--sidebar-text-muted)", display: "flex", flexShrink: 0 }}>
+                <Wrench size={20} />
+              </span>
+              <span className="sidebar-nav-label" style={{ flex: 1, whiteSpace: "nowrap" }}>Advanced Tools</span>
+              <ChevronRight
+                className="sidebar-nav-label"
+                size={15}
+                aria-hidden="true"
+                style={{ transform: isAdvancedOpen ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 160ms ease" }}
+              />
+            </button>
+            {isAdvancedOpen && (
+              <div id="advanced-tools-navigation" className="sidebar-nav-subgroup" role="group" aria-label="Advanced Tools">
+                {advancedItems.map((item) => renderNavItem(item, true))}
+              </div>
+            )}
+          </div>
+
+          <span className="sidebar-section-label sidebar-secondary-label">Personal</span>
+          {secondaryItems.map((item) => renderNavItem(item))}
+        </nav>
+
+        {/* Spec 3.0 Format Card (Restyled for Dark Sidebar) */}
+        <div className="sidebar-spec-card" style={{ padding: "0 14px", marginTop: "4px", marginBottom: "12px" }}>
+          <div
+            style={{
+              padding: "12px 14px",
+              backgroundColor: "rgba(255, 255, 255, 0.05)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
+              borderRadius: "var(--radius-control)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "6px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+              <Shield size={13} color="var(--accent-teal-bright)" />
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.05em",
+                  color: "var(--accent-teal-bright)",
+                }}
+              >
+                Spec 3.0 Standard
+              </span>
             </div>
-          ) : (
-            recentRecords.map((record) => {
-              const isCopied = copiedId === record.id;
-              return (
+            <code
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: "11px",
+                fontWeight: 600,
+                color: "#FFFFFF",
+                display: "block",
+                wordBreak: "break-all",
+                lineHeight: 1.4,
+              }}
+            >
+              category_title_LANG_YYYY_MM_DD.ext
+            </code>
+            <div style={{ fontSize: "11px", color: "var(--sidebar-text-muted)", lineHeight: 1.3 }}>
+              Deterministic · 3-letter Lang · YYYY_MM_DD
+            </div>
+          </div>
+        </div>
+
+        {/* Flexible spacer to pin bottom account */}
+        <div style={{ flex: 1 }} />
+
+        {/* Bottom Section: ONE Account Entry */}
+        <div
+          style={{
+            padding: "14px 12px",
+            borderTop: "1px solid var(--sidebar-border)",
+            backgroundColor: "rgba(0, 0, 0, 0.2)",
+            flexShrink: 0,
+          }}
+        >
+          {user ? (
+            <button
+              onClick={onOpenAccount}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: isCollapsed ? "center" : "flex-start",
+                gap: "10px",
+                padding: "8px 10px",
+                borderRadius: "var(--radius-control)",
+                backgroundColor: "rgba(255, 255, 255, 0.06)",
+                border: "1px solid rgba(255, 255, 255, 0.1)",
+                transition: "all var(--transition-fast)",
+                width: "100%",
+                minHeight: "44px",
+                color: "#FFFFFF",
+              }}
+              title={isCollapsed ? `Account: ${user.name || user.email}` : undefined}
+              aria-label="Open Account Settings"
+            >
+              <div
+                style={{
+                  width: "32px",
+                  height: "32px",
+                  borderRadius: "50%",
+                  backgroundColor: "var(--accent-teal)",
+                  color: "#FFFFFF",
+                  fontSize: "13px",
+                  fontWeight: 700,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                  boxShadow: "0 0 0 2px rgba(20, 184, 166, 0.3)",
+                }}
+              >
+                {user.name ? user.name[0].toUpperCase() : user.email[0].toUpperCase()}
+              </div>
+
+              <div className="sidebar-account-info" style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
                 <div
-                  key={record.id}
-                  onClick={() => onSelectRecord?.(record)}
                   style={{
-                    padding: "10px 12px",
-                    borderRadius: "var(--radius-sm)",
-                    backgroundColor: "var(--bg-surface-subtle)",
-                    border: "1px solid var(--border-subtle)",
-                    cursor: "pointer",
-                    transition: "all 0.15s ease",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "4px",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = "var(--bg-highlight)";
-                    e.currentTarget.style.borderColor = "var(--border-default)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = "var(--bg-surface-subtle)";
-                    e.currentTarget.style.borderColor = "var(--border-subtle)";
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    color: "#FFFFFF",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
                   }}
                 >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: "8px",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontFamily: "var(--font-mono)",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        color: "var(--text-primary)",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                      }}
-                      title={record.generatedName}
-                    >
-                      {record.generatedName}
-                    </span>
-
-                    <button
-                      onClick={(e) => handleCopy(e, record.generatedName, record.id)}
-                      style={{
-                        padding: "3px 6px",
-                        color: isCopied ? "var(--status-success-text)" : "var(--text-secondary)",
-                        borderRadius: "var(--radius-xs)",
-                        flexShrink: 0,
-                        backgroundColor: isCopied ? "var(--status-success-bg)" : "transparent",
-                      }}
-                      title="Copy standardized name"
-                      aria-label="Copy standardized name"
-                    >
-                      {isCopied ? <Check size={12} /> : <Copy size={12} />}
-                    </button>
-                  </div>
-
-                  <div
-                    style={{
-                      fontSize: "11px",
-                      color: "var(--text-secondary)",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                    }}
-                    title={record.rawName}
-                  >
-                    from: {record.rawName}
-                  </div>
+                  {user.name || user.email.split("@")[0]}
                 </div>
-              );
-            })
+                <div
+                  style={{
+                    fontSize: "11px",
+                    color: "var(--accent-teal-bright)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "4px",
+                  }}
+                >
+                  <Cloud size={11} />
+                  <span>{syncStatusLabel}</span>
+                </div>
+              </div>
+
+              <ChevronRight className="sidebar-account-chevron" size={16} color="var(--sidebar-text-muted)" />
+            </button>
+          ) : (
+            <button
+              onClick={onOpenAuth}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: isCollapsed ? "center" : "flex-start",
+                gap: "10px",
+                padding: "10px 12px",
+                borderRadius: "var(--radius-control)",
+                backgroundColor: "rgba(20, 184, 166, 0.14)",
+                border: "1px solid rgba(20, 184, 166, 0.3)",
+                color: "#FFFFFF",
+                fontSize: "13.5px",
+                fontWeight: 600,
+                transition: "all var(--transition-fast)",
+                width: "100%",
+                minHeight: "44px",
+              }}
+              title={isCollapsed ? "Sign In to OpenPlate" : undefined}
+              aria-label="Sign In"
+            >
+              <LogIn size={18} color="var(--accent-teal-bright)" />
+              <span className="sidebar-account-info">Sign In</span>
+            </button>
           )}
         </div>
 
-        {/* Footer */}
-        <div
-          style={{
-            padding: "12px 16px",
-            borderTop: "1px solid var(--border-subtle)",
-            fontSize: "11px",
-            color: "var(--text-muted)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <span>SQLite Persistent</span>
-          <span>v1.0</span>
-        </div>
-
+        {/* Responsive CSS for Breakpoints (1100px icon rail, 768px drawer) */}
         <style>{`
+          .app-sidebar-charcoal {
+            width: 272px;
+          }
+          .app-sidebar-charcoal.sidebar-collapsed {
+            width: 76px;
+          }
+          .sidebar-collapsed .sidebar-brand-text,
+          .sidebar-collapsed .sidebar-nav-label,
+          .sidebar-collapsed .sidebar-badge,
+          .sidebar-collapsed .sidebar-spec-card,
+          .sidebar-collapsed .sidebar-account-info,
+          .sidebar-collapsed .sidebar-account-chevron {
+            display: none !important;
+          }
+          .sidebar-section-label {
+            padding: 2px 14px 5px;
+            color: var(--sidebar-text-muted);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+          }
+          .sidebar-secondary-label {
+            margin-top: 8px;
+          }
+          .sidebar-nav-subgroup {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+          }
+          .sidebar-collapsed .sidebar-section-label {
+            display: none;
+          }
+          .sidebar-nav-group-toggle:focus-visible {
+            outline: 2px solid var(--accent-teal-bright);
+            outline-offset: 2px;
+          }
+
+          /* Responsive Breakpoint: <1100px auto-collapse into 76px icon rail */
+          @media (max-width: 1099px) and (min-width: 769px) {
+            .app-sidebar-charcoal {
+              width: 76px !important;
+            }
+            .sidebar-brand-header {
+              height: auto !important;
+              padding: 14px 10px !important;
+              justify-content: center !important;
+            }
+            .sidebar-brand-logo {
+              width: 34px !important;
+              height: 34px !important;
+            }
+            .sidebar-brand-text,
+            .sidebar-nav-label,
+            .sidebar-badge,
+            .sidebar-spec-card,
+            .sidebar-account-info,
+            .sidebar-account-chevron {
+              display: none !important;
+            }
+            .sidebar-toggle-btn {
+              display: none !important;
+            }
+          }
+
+          /* Responsive Breakpoint: <768px slide-in drawer */
           @media (max-width: 768px) {
-            .sidebar-desktop {
+            .app-sidebar-charcoal {
               position: fixed !important;
               left: 0;
               top: 0;
               bottom: 0;
+              width: 272px !important;
               transform: translateX(-100%);
+              z-index: 100 !important;
+              box-shadow: 8px 0 32px rgba(0, 0, 0, 0.4) !important;
             }
-            .sidebar-mobile-open {
+            .app-sidebar-charcoal.sidebar-mobile-open {
               transform: translateX(0) !important;
             }
-            .sidebar-close-button {
-              display: block !important;
+            .sidebar-toggle-btn {
+              display: none !important;
+            }
+            .sidebar-mobile-close-btn {
+              display: inline-flex !important;
+            }
+            .sidebar-brand-text,
+            .sidebar-nav-label,
+            .sidebar-badge,
+            .sidebar-spec-card,
+            .sidebar-account-info,
+            .sidebar-account-chevron {
+              display: initial !important;
+            }
+          }
+
+          .sidebar-nav-item:hover {
+            background-color: var(--sidebar-item-hover) !important;
+            transform: translateX(2px);
+          }
+          .sidebar-nav-item.active {
+            box-shadow: inset 0 0 0 1px rgba(20, 184, 166, 0.08);
+          }
+          .sidebar-nav-item:focus-visible,
+          .sidebar-toggle-btn:focus-visible,
+          .sidebar-mobile-close-btn:focus-visible,
+          .sidebar-account-button:focus-visible {
+            outline: 2px solid var(--accent-teal-bright);
+            outline-offset: 2px;
+          }
+          .sidebar-toggle-btn:hover,
+          .sidebar-mobile-close-btn:hover,
+          .sidebar-account-button:hover {
+            background-color: rgba(255, 255, 255, 0.08) !important;
+            color: #FFFFFF !important;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .app-sidebar-charcoal,
+            .sidebar-nav-item,
+            .sidebar-toggle-btn,
+            .sidebar-mobile-close-btn,
+            .sidebar-account-button {
+              transition: none !important;
+              transform: none !important;
             }
           }
         `}</style>

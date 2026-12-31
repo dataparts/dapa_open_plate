@@ -1,0 +1,177 @@
+/* =========================================================================
+   OpenPlate Extension — Design Tokens & Local Fonts
+   Aligned with frontend/src/index.css (Light Theme Only).
+   Note: Copied from frontend/src/index.css; keep in sync if website tokens change.
+   ========================================================================= */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/inter-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/inter-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/inter-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/inter-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");
+}
+
+:root {
+  /* Workspace Colors (from frontend/src/index.css) */
+  --bg-workspace: #F5F8F9;
+  --workspace-dot: rgba(15, 42, 61, 0.10);
+  --bg-glass: rgba(255, 255, 255, 0.86);
+  --bg-card-solid: #FFFFFF;
+  --bg-surface-subtle: #F0F4F8;
+  --bg-surface-hover: #E8EEF5;
+
+  /* Sidebar / Dark Navy Tokens */
+  --sidebar-bg-top: #0F1318;
+  --sidebar-bg-bottom: #151A21;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-text: #E8EDF2;
+  --sidebar-text-muted: #9AA5B1;
+
+  /* Brand Accents (Teal & Navy) */
+  --accent-teal: #0D9488;
+  --accent-teal-hover: #0F766E;
+  --accent-teal-bright: #14B8A6;
+  --accent-teal-soft: #CCFBF1;
+  --accent-cyan: #0284C7;
+  --accent-cyan-soft: #E0F2FE;
+  --brand-navy: #0F2A3D;
+  --brand-navy-deep: #0B1929;
+
+  /* Borders & Dividers */
+  --border-glass: rgba(15, 42, 61, 0.10);
+  --border-default: #CBD5E1;
+  --border-subtle: #E2E8F0;
+  --border-focus: #0D9488;
+
+  /* Text Colors (AA-compliant >= 4.5:1 on white/off-white) */
+  --text-primary: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #4B5563;
+  --text-on-dark: #E8EDF2;
+
+  /* Status Colors */
+  --status-success-bg: #ECFDF5;
+  --status-success-border: #A7F3D0;
+  --status-success-text: #065F46;
+
+  --status-error-bg: #FEF2F2;
+  --status-error-border: #FECACA;
+  --status-error-text: #991B1B;
+
+  --status-warning-bg: #FFFBEB;
+  --status-warning-border: #FDE68A;
+  --status-warning-text: #92400E;
+
+  --status-info-bg: #F0F9FF;
+  --status-info-border: #BAE6FD;
+  --status-info-text: #0369A1;
+
+  /* Spec 3.0 Segment Colors (from OverviewView.tsx) */
+  --seg-category-text: #0F766E;
+  --seg-category-bg: rgba(13, 148, 136, 0.12);
+  --seg-title-text: #0369A1;
+  --seg-title-bg: rgba(2, 132, 199, 0.10);
+  --seg-creator-text: #0F2A3D;
+  --seg-creator-bg: rgba(15, 42, 61, 0.08);
+  --seg-lang-text: #6D28D9;
+  --seg-lang-bg: rgba(124, 58, 237, 0.10);
+  --seg-date-text: #B45309;
+  --seg-date-bg: rgba(217, 119, 6, 0.12);
+  --seg-ext-text: #334155;
+  --seg-ext-bg: rgba(71, 85, 105, 0.10);
+
+  /* Radii */
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --radius-sm: 8px;
+  --radius-pill: 9999px;
+
+  /* Glassmorphism & Shadows */
+  --glass-blur: blur(12px) saturate(130%);
+  --shadow-soft: 0 4px 16px rgba(15, 42, 61, 0.06), 0 1px 3px rgba(15, 42, 61, 0.03);
+  --shadow-lg: 0 10px 28px rgba(15, 42, 61, 0.10), 0 2px 6px rgba(15, 42, 61, 0.04);
+
+  /* Typography */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Transitions */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 150ms var(--ease-smooth);
+  --transition-normal: 200ms var(--ease-smooth);
+
+  color-scheme: light;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-teal);
+  outline-offset: 2px;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

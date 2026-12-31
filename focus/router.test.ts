@@ -20,9 +20,9 @@ describe("Open Plate API", () => {
             expect(response.body).toHaveProperty("id");
             expect(response.body).toHaveProperty("generatedName");
 
-            expect(response.body.generatedName).toContain("gogl");
-            expect(response.body.generatedName).toContain("chrm");
-            expect(response.body.generatedName).toContain("pswd");
+            expect(response.body.generatedName).toContain("google");
+            expect(response.body.generatedName).toContain("chrome");
+            expect(response.body.generatedName).toContain("passwords");
 
             plateId = response.body.id;
 
@@ -37,7 +37,10 @@ describe("Open Plate API", () => {
             expect(response.status).toBe(400);
 
             expect(response.body).toEqual({
-                error: "fileName is required"
+                error: {
+                    code: "MISSING_FIELD",
+                    message: "fileName is required"
+                }
             });
 
         });
@@ -51,9 +54,14 @@ describe("Open Plate API", () => {
                 });
 
             expect(response.status).toBe(400);
+            expect(response.body).toEqual({
+                error: {
+                    code: "MISSING_FIELD",
+                    message: "fileName is required"
+                }
+            });
 
         });
-
     });
 
     describe("GET /api/v1/plate/:id", () => {
@@ -71,7 +79,7 @@ describe("Open Plate API", () => {
             );
 
             expect(response.body.generatedName).toContain(
-                "gogl"
+                "google"
             );
 
         });
@@ -84,7 +92,10 @@ describe("Open Plate API", () => {
             expect(response.status).toBe(404);
 
             expect(response.body).toEqual({
-                error: "Plate not found"
+                error: {
+                    code: "PLATE_NOT_FOUND",
+                    message: "Plate not found"
+                }
             });
 
         });
