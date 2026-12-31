@@ -4,17 +4,19 @@
  * Verifies:
  * - Desktop sidebar collapse and localStorage persistence
  * - Mobile drawer behavior, backdrop, and keyboard/escape accessibility
- * - 5 Workspace navigation destinations (overview, generate, decode, validate, history), default: overview
+ * - Rename Files, advanced utilities, and secondary History/Settings navigation
  * - Header has ONLY Documentation link and NO account controls (single account entry in sidebar bottom)
  * - Recent files panel right-docked/drawer behavior:
  *   * Visible on Generation, Decoder, Validator
- *   * Hidden on Overview and History
+ *   * Hidden on History and Settings
  *   * Escape key accessibility
  *   * Docking persistence in localStorage
  * - Signed-out vs signed-in account experience states
  * - Offline naming availability when signed out
  */
 
+import fs from "node:fs";
+import path from "node:path";
 import {
   getStoredAuthToken,
   setStoredAuthToken,
@@ -105,28 +107,36 @@ describe("Frontend Workspace Redesign: Part 1 - Shell, Navigation, and Panels", 
   });
 
   describe("3. Workspace Navigation Destinations & Default Route", () => {
-    const validNavItems = ["overview", "generate", "decode", "validate", "history"];
+    const validNavItems = ["overview", "generate", "decode", "validate", "history", "settings"];
 
-    test("supports all 5 primary navigation destinations with overview as initial default", () => {
-      expect(validNavItems).toHaveLength(5);
+    test("supports Overview, rename, advanced tools, and secondary destinations with Overview as default", () => {
+      expect(validNavItems).toHaveLength(6);
       expect(validNavItems).toContain("overview");
       expect(validNavItems).toContain("generate");
       expect(validNavItems).toContain("decode");
       expect(validNavItems).toContain("validate");
       expect(validNavItems).toContain("history");
+      expect(validNavItems).toContain("settings");
 
-      // Overview is the default landing destination
-      const defaultNav = "overview";
-      expect(validNavItems[0]).toBe(defaultNav);
+      const app = fs.readFileSync(path.join(__dirname, "../frontend/src/App.tsx"), "utf-8");
+      expect(app).toContain('useState<NavItem>("overview")');
+      expect(app).toContain('activeNav === "overview"');
+      expect(app).toContain("<OverviewView");
     });
 
-    test("correctly maps titles and subtitles for all 5 workspace views", () => {
+    test("Overview keeps its naming and documentation actions connected", () => {
+      const overview = fs.readFileSync(path.join(__dirname, "../frontend/src/components/OverviewView.tsx"), "utf-8");
+      expect(overview).toContain('onClick={() => onNavigate("generate")}');
+      expect(overview).toContain('onClick={onOpenDocs}');
+      expect(overview).toContain("Start naming files");
+      expect(overview).toContain("OpenPlate Spec 3.0 Anatomy");
+    });
+
+    test("maps titles and subtitles for each remaining workspace view", () => {
       const getMeta = (item: string) => {
         switch (item) {
-          case "overview":
-            return { title: "Overview", subtitle: "Standard introduction, format anatomy, and core workflows" };
           case "generate":
-            return { title: "Filename Generation", subtitle: "Standardize free-text, structured inputs, and uploaded files" };
+            return { title: "Rename Files", subtitle: "Generate consistent, standardized filenames using OpenPlate Spec 3.0" };
           case "decode":
             return { title: "Filename Decoder", subtitle: "Deconstruct and inspect components of any standardized OpenPlate filename" };
           case "validate":
@@ -138,11 +148,29 @@ describe("Frontend Workspace Redesign: Part 1 - Shell, Navigation, and Panels", 
         }
       };
 
-      expect(getMeta("overview")?.title).toBe("Overview");
-      expect(getMeta("generate")?.title).toBe("Filename Generation");
+      expect(getMeta("generate")?.title).toBe("Rename Files");
       expect(getMeta("decode")?.title).toBe("Filename Decoder");
       expect(getMeta("validate")?.title).toBe("Format Validator");
       expect(getMeta("history")?.title).toBe("Standardization History");
+    });
+
+    test("groups Decoder and Validator in an accessible Advanced Tools disclosure", () => {
+      const sidebar = fs.readFileSync(path.join(__dirname, "../frontend/src/components/Sidebar.tsx"), "utf-8");
+      expect(sidebar).toContain('const isAdvancedRoute = activeNav === "decode" || activeNav === "validate"');
+      expect(sidebar).toContain("const [advancedManuallyOpen, setAdvancedManuallyOpen] = React.useState(false)");
+      expect(sidebar).toContain('aria-label="Advanced Tools"');
+      expect(sidebar).toContain("aria-expanded={isAdvancedOpen}");
+      expect(sidebar).toContain('id: "overview"');
+      expect(sidebar).toContain('label: "Overview"');
+      expect(sidebar).toContain("const workspaceItems = [overviewItem, primaryItem]");
+      expect(sidebar).toContain("workspaceItems.map((item) => renderNavItem(item))");
+      expect(sidebar.indexOf("workspaceItems.map((item) => renderNavItem(item))")).toBeLessThan(
+        sidebar.indexOf('className="sidebar-nav-group"')
+      );
+      expect(sidebar).toContain('label: "Decoder"');
+      expect(sidebar).toContain('label: "Validator"');
+      expect(sidebar).toContain('label: "History"');
+      expect(sidebar).toContain('label: "Settings"');
     });
   });
 
@@ -199,9 +227,9 @@ describe("Frontend Workspace Redesign: Part 1 - Shell, Navigation, and Panels", 
       expect(shouldShowRecentPanel("validate")).toBe(true);
     });
 
-    test("recent panel is hidden on Overview and History", () => {
-      expect(shouldShowRecentPanel("overview")).toBe(false);
+    test("recent panel is hidden on History and Settings", () => {
       expect(shouldShowRecentPanel("history")).toBe(false);
+      expect(shouldShowRecentPanel("settings")).toBe(false);
     });
 
     test("recent panel handles Escape key in drawer mode", () => {

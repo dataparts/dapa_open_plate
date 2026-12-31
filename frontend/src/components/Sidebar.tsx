@@ -1,6 +1,5 @@
 import React, { useEffect } from "react";
 import {
-  Compass,
   Sparkles,
   Binary,
   ShieldCheck,
@@ -11,13 +10,23 @@ import {
   LogIn,
   Cloud,
   ChevronRight,
+  Wrench,
   Shield,
-  Settings
+  Settings,
+  LayoutDashboard,
 } from "lucide-react";
 import { UserProfile } from "../types/plate";
 import { BrandLogo } from "./BrandLogo";
 
 export type NavItem = "overview" | "generate" | "decode" | "validate" | "history" | "settings";
+
+interface SidebarNavItem {
+  id: NavItem;
+  label: string;
+  description: string;
+  icon: React.ReactNode;
+  badge?: number;
+}
 
 interface SidebarProps {
   // Mobile drawer
@@ -52,6 +61,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCollapse,
   syncStatusLabel = "Local only",
 }) => {
+  const isAdvancedRoute = activeNav === "decode" || activeNav === "validate";
+  const [advancedManuallyOpen, setAdvancedManuallyOpen] = React.useState(false);
+  const isAdvancedOpen = isAdvancedRoute || advancedManuallyOpen;
+
   // Accessibility: Close mobile drawer on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -63,19 +76,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  const navItems = [
-    {
-      id: "overview" as NavItem,
+  const overviewItem: SidebarNavItem = {
+      id: "overview",
       label: "Overview",
-      description: "Standard overview & workflow",
-      icon: <Compass size={20} />,
-    },
-    {
+      description: "Explore OpenPlate and Spec 3.0",
+      icon: <LayoutDashboard size={20} />,
+  };
+
+  const primaryItem: SidebarNavItem = {
       id: "generate" as NavItem,
-      label: "Generation",
-      description: "Standardize filenames",
+      label: "Rename Files",
+      description: "Generate standardized filenames",
       icon: <Sparkles size={20} />,
-    },
+  };
+
+  const workspaceItems = [overviewItem, primaryItem];
+
+  const advancedItems = [
     {
       id: "decode" as NavItem,
       label: "Decoder",
@@ -88,6 +105,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       description: "Compliance & syntax check",
       icon: <ShieldCheck size={20} />,
     },
+  ];
+
+  const secondaryItems = [
     {
       id: "history" as NavItem,
       label: "History",
@@ -102,6 +122,73 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: <Settings size={20} />,
     },
   ];
+
+  const renderNavItem = (item: SidebarNavItem, nested = false) => {
+    const isActive = activeNav === item.id;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => {
+          onSelectNav(item.id);
+          if (isOpen) onClose();
+        }}
+        className={`sidebar-nav-item ${nested ? "sidebar-nav-item-nested" : ""} ${isActive ? "active" : ""}`}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: isCollapsed ? "center" : "flex-start",
+          gap: "12px",
+          padding: isCollapsed ? "12px 0" : nested ? "9px 14px 9px 27px" : "10px 14px",
+          borderRadius: "var(--radius-sm)",
+          fontSize: nested ? "13px" : "14px",
+          fontWeight: isActive ? 650 : 500,
+          backgroundColor: isActive ? "var(--sidebar-item-active-bg)" : "transparent",
+          color: isActive ? "var(--sidebar-item-active-text)" : "var(--sidebar-text)",
+          borderLeft: isActive ? "3px solid var(--sidebar-item-active-bar)" : "3px solid transparent",
+          transition: "all var(--transition-fast)",
+          position: "relative",
+          width: "100%",
+          minHeight: "44px",
+        }}
+        title={isCollapsed ? `${item.label} — ${item.description}` : undefined}
+        aria-label={item.label}
+        aria-current={isActive ? "page" : undefined}
+      >
+        <span
+          style={{
+            color: isActive ? "var(--accent-teal-bright)" : "var(--sidebar-text-muted)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
+          }}
+        >
+          {item.icon}
+        </span>
+
+        <span className="sidebar-nav-label" style={{ flex: 1, textAlign: "left", whiteSpace: "nowrap" }}>
+          {item.label}
+        </span>
+
+        {item.badge !== undefined && (
+          <span
+            className="sidebar-badge"
+            style={{
+              fontSize: "11px",
+              fontWeight: 700,
+              padding: "1px 8px",
+              borderRadius: "12px",
+              backgroundColor: isActive ? "var(--accent-teal)" : "rgba(255, 255, 255, 0.12)",
+              color: "#FFFFFF",
+            }}
+          >
+            {item.badge}
+          </span>
+        )}
+      </button>
+    );
+  };
 
   return (
     <>
@@ -254,71 +341,53 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }}
           aria-label="Main Navigation"
         >
-          {navItems.map((item) => {
-            const isActive = activeNav === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => {
-                  onSelectNav(item.id);
-                  if (isOpen) onClose();
-                }}
-                className={`sidebar-nav-item ${isActive ? "active" : ""}`}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: isCollapsed ? "center" : "flex-start",
-                  gap: "12px",
-                  padding: isCollapsed ? "12px 0" : "10px 14px",
-                  borderRadius: "var(--radius-sm)",
-                  fontSize: "14px",
-                  fontWeight: isActive ? 600 : 500,
-                  backgroundColor: isActive ? "var(--sidebar-item-active-bg)" : "transparent",
-                  color: isActive ? "var(--sidebar-item-active-text)" : "var(--sidebar-text)",
-                  borderLeft: isActive ? "3px solid var(--sidebar-item-active-bar)" : "3px solid transparent",
-                  transition: "all var(--transition-fast)",
-                  position: "relative",
-                  width: "100%",
-                  minHeight: "44px", // 44px touch target
-                }}
-                title={isCollapsed ? `${item.label} — ${item.description}` : undefined}
-                aria-label={item.label}
-                aria-current={isActive ? "page" : undefined}
-              >
-                <span
-                  style={{
-                    color: isActive ? "var(--accent-teal-bright)" : "var(--sidebar-text-muted)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flexShrink: 0,
-                  }}
-                >
-                  {item.icon}
-                </span>
+          <span className="sidebar-section-label">Workspace</span>
+          {workspaceItems.map((item) => renderNavItem(item))}
 
-                <span className="sidebar-nav-label" style={{ flex: 1, textAlign: "left", whiteSpace: "nowrap" }}>
-                  {item.label}
-                </span>
+          <div className="sidebar-nav-group">
+            <button
+              type="button"
+              className={`sidebar-nav-item sidebar-nav-group-toggle ${isAdvancedRoute ? "active" : ""}`}
+              onClick={() => setAdvancedManuallyOpen((open) => !open)}
+              aria-label="Advanced Tools"
+              aria-expanded={isAdvancedOpen}
+              aria-controls={isAdvancedOpen ? "advanced-tools-navigation" : undefined}
+              title={isCollapsed ? "Advanced Tools" : undefined}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: isCollapsed ? "center" : "flex-start",
+                gap: "12px",
+                padding: isCollapsed ? "12px 0" : "10px 14px",
+                borderRadius: "var(--radius-sm)",
+                fontSize: "14px",
+                fontWeight: isAdvancedRoute ? 600 : 500,
+                color: "var(--sidebar-text)",
+                width: "100%",
+                minHeight: "44px",
+                textAlign: "left",
+              }}
+            >
+              <span style={{ color: "var(--sidebar-text-muted)", display: "flex", flexShrink: 0 }}>
+                <Wrench size={20} />
+              </span>
+              <span className="sidebar-nav-label" style={{ flex: 1, whiteSpace: "nowrap" }}>Advanced Tools</span>
+              <ChevronRight
+                className="sidebar-nav-label"
+                size={15}
+                aria-hidden="true"
+                style={{ transform: isAdvancedOpen ? "rotate(90deg)" : "rotate(0deg)", transition: "transform 160ms ease" }}
+              />
+            </button>
+            {isAdvancedOpen && (
+              <div id="advanced-tools-navigation" className="sidebar-nav-subgroup" role="group" aria-label="Advanced Tools">
+                {advancedItems.map((item) => renderNavItem(item, true))}
+              </div>
+            )}
+          </div>
 
-                {item.badge !== undefined && (
-                  <span
-                    className="sidebar-badge"
-                    style={{
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      padding: "1px 8px",
-                      borderRadius: "12px",
-                      backgroundColor: isActive ? "var(--accent-teal)" : "rgba(255, 255, 255, 0.12)",
-                      color: "#FFFFFF",
-                    }}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+          <span className="sidebar-section-label sidebar-secondary-label">Personal</span>
+          {secondaryItems.map((item) => renderNavItem(item))}
         </nav>
 
         {/* Spec 3.0 Format Card (Restyled for Dark Sidebar) */}
@@ -490,6 +559,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
           .sidebar-collapsed .sidebar-account-info,
           .sidebar-collapsed .sidebar-account-chevron {
             display: none !important;
+          }
+          .sidebar-section-label {
+            padding: 2px 14px 5px;
+            color: var(--sidebar-text-muted);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.09em;
+            text-transform: uppercase;
+          }
+          .sidebar-secondary-label {
+            margin-top: 8px;
+          }
+          .sidebar-nav-subgroup {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+          }
+          .sidebar-collapsed .sidebar-section-label {
+            display: none;
+          }
+          .sidebar-nav-group-toggle:focus-visible {
+            outline: 2px solid var(--accent-teal-bright);
+            outline-offset: 2px;
           }
 
           /* Responsive Breakpoint: <1100px auto-collapse into 76px icon rail */

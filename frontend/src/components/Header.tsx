@@ -1,5 +1,5 @@
 import React from "react";
-import { Menu, BookOpen, Clock, Compass, Sparkles, Binary, ShieldCheck, Settings } from "lucide-react";
+import { Menu, BookOpen, Clock, Sparkles, Binary, ShieldCheck, Settings, LayoutDashboard } from "lucide-react";
 import { NavItem } from "./Sidebar";
 
 interface HeaderProps {
@@ -25,13 +25,13 @@ export const Header: React.FC<HeaderProps> = ({
       case "overview":
         return {
           title: "Overview",
-          subtitle: "Standard introduction, format anatomy, and core workflows",
-          icon: <Compass size={17} color="var(--accent-teal)" />,
+          subtitle: "Explore OpenPlate and the Spec 3.0 file naming standard",
+          icon: <LayoutDashboard size={17} color="var(--accent-teal)" />,
         };
       case "generate":
         return {
-          title: "Filename Generation",
-          subtitle: "Standardize free-text, structured inputs, and uploaded files",
+          title: "Rename Files",
+          subtitle: "Generate consistent, standardized filenames using OpenPlate Spec 3.0",
           icon: <Sparkles size={17} color="var(--accent-teal)" />,
         };
       case "decode":

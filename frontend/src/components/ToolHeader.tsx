@@ -16,9 +16,10 @@ export const ToolHeader: React.FC<ToolHeaderProps> = ({
   subtitle,
 }) => {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "18px", marginBottom: "24px" }}>
+    <div className="tool-page-heading">
       {/* 56px Icon Tile with 16px radius, tinted, 28px icon centered */}
       <div
+        className="tool-page-icon"
         style={{
           width: "56px",
           height: "56px",
@@ -37,18 +38,10 @@ export const ToolHeader: React.FC<ToolHeaderProps> = ({
       </div>
 
       <div>
-        <h1
-          style={{
-            fontSize: "32px",
-            fontWeight: 800,
-            color: "var(--brand-navy)",
-            letterSpacing: "-0.025em",
-            lineHeight: 1.15,
-          }}
-        >
+        <h1 className="page-heading-title">
           {title}
         </h1>
-        <p style={{ fontSize: "14.5px", color: "var(--text-secondary)", marginTop: "4px" }}>
+        <p className="page-heading-subtitle" style={{ marginTop: "4px" }}>
           {subtitle}
         </p>
       </div>

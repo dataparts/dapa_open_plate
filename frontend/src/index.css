@@ -219,6 +219,149 @@ input, button, textarea, select {
   animation: pageFadeRise var(--transition-normal);
 }
 
+/* Shared page-title rhythm keeps secondary tools aligned with Rename Files. */
+.page-heading-title {
+  margin: 0;
+  color: var(--brand-navy);
+  font-size: clamp(25px, 2.5vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.page-heading-subtitle {
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.rename-workflow-title {
+  font-size: clamp(29px, 3vw, 36px);
+}
+
+.tool-page-heading {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.tool-page-icon {
+  width: 56px;
+  height: 56px;
+}
+
+/* Rename Files prioritizes the single-filename workflow while retaining batch upload below it. */
+.rename-workflow-heading {
+  order: 0;
+}
+
+.generation-mode-switch {
+  order: 1;
+}
+
+.generation-mode-tabs {
+  box-shadow: var(--shadow-soft);
+}
+
+.generation-mode-tabs > button {
+  min-width: 150px;
+}
+
+.generation-input-panel {
+  order: 2;
+}
+
+.manual-result-panel {
+  order: 3;
+}
+
+.batch-rename-section {
+  order: 4;
+  padding: 20px;
+  border: 1px solid rgba(13, 148, 136, 0.16);
+  border-top: 3px solid var(--accent-teal);
+  border-radius: var(--radius-card);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(232, 247, 244, 0.7));
+  box-shadow: var(--shadow-soft);
+}
+
+.batch-rename-heading {
+  margin-bottom: 12px;
+}
+
+.batch-rename-heading h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.batch-rename-heading p {
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+.free-text-form:not(.has-error):focus-within {
+  border-color: var(--accent-teal) !important;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14), var(--shadow-soft) !important;
+}
+
+.example-transformation-panel {
+  order: 5;
+}
+
+@media (max-width: 639px) {
+  .rename-workflow {
+    gap: 18px !important;
+  }
+
+  .generation-mode-switch,
+  .generation-mode-tabs {
+    width: 100%;
+  }
+
+  .generation-mode-tabs > button {
+    min-width: 0;
+    flex: 1;
+    padding-inline: 10px !important;
+    font-size: 12.5px !important;
+  }
+
+  .batch-rename-section {
+    padding: 16px 12px;
+    border-radius: var(--radius-control);
+  }
+
+  .selected-files-toolbar {
+    align-items: stretch !important;
+    flex-direction: column;
+  }
+
+  .selected-files-summary {
+    align-items: flex-start !important;
+    flex-direction: column;
+    gap: 2px !important;
+  }
+
+  .tool-page-heading {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .tool-page-icon {
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 13px !important;
+  }
+
+  .history-global-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
 @keyframes pageFadeRise {
   from {
     opacity: 0;

@@ -168,24 +168,16 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
         }}
       >
         <div>
-          <h1
-            style={{
-              fontSize: "30px",
-              fontWeight: 800,
-              color: "var(--brand-navy)",
-              letterSpacing: "-0.025em",
-              lineHeight: 1.15,
-            }}
-          >
+          <h1 className="page-heading-title">
             Standardization <span className="gradient-phrase">History</span>
           </h1>
-          <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginTop: "4px" }}>
+          <p className="page-heading-subtitle" style={{ marginTop: "4px" }}>
             {records.length} on this device · {syncedCount} synced to cloud
           </p>
         </div>
 
         {/* Global Actions */}
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <div className="history-global-actions" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           {records.length > 0 && (
             <button
               onClick={handleExportLocalJson}

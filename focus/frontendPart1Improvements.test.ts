@@ -10,6 +10,8 @@ function readComponent(relPath: string): string {
 describe("Part 1 Frontend Structure and Experience Improvements", () => {
   test("Sidebar includes settings nav item and stacks brand header when collapsed to avoid overlap", () => {
     const sidebar = readComponent("components/Sidebar.tsx");
+    expect(sidebar).toContain('label: "Overview"');
+    expect(sidebar).toContain("const workspaceItems = [overviewItem, primaryItem]");
     expect(sidebar).toContain('"settings"');
     expect(sidebar).toContain('label: "Settings"');
     expect(sidebar).toContain('flexDirection: isCollapsed ? "column" : "row"');
@@ -36,17 +38,25 @@ describe("Part 1 Frontend Structure and Experience Improvements", () => {
     expect(settings).not.toContain("Delete Account Permanently");
   });
 
-  test("App places FileUploader before FilenameForm, centers Decoder/Validator, and renders SettingsView", () => {
+  test("App prioritizes single-file renaming while retaining batch upload and secondary views", () => {
     const app = readComponent("App.tsx");
     const generateSection = app.slice(
-      app.indexOf("VIEW: GENERATION"),
+      app.indexOf("VIEW: RENAME FILES"),
       app.indexOf("VIEW: DECODER")
     );
     const uploaderIdx = generateSection.indexOf("<FileUploader");
     const formIdx = generateSection.indexOf("<FilenameForm");
     expect(uploaderIdx).toBeGreaterThan(-1);
     expect(formIdx).toBeGreaterThan(-1);
-    expect(uploaderIdx).toBeLessThan(formIdx);
+    expect(generateSection).toContain('className="batch-rename-section"');
+    expect(generateSection).toContain('className="generation-input-panel"');
+    expect(readComponent("index.css")).toMatch(/\.generation-input-panel\s*\{\s*order:\s*2;/);
+    expect(readComponent("index.css")).toMatch(/\.batch-rename-section\s*\{\s*order:\s*4;/);
+    expect(generateSection).toContain('Rename your <span className="gradient-phrase">files.</span>');
+    expect(generateSection).toContain("Generate consistent, standardized filenames using OpenPlate Spec 3.0.");
+    expect(readComponent("index.css")).toContain(".generation-mode-tabs > button");
+    expect(readComponent("index.css")).toContain(".batch-rename-section");
+    expect(readComponent("index.css")).toContain("@media (max-width: 639px)");
 
     expect(app).toContain('maxWidth: "840px", margin: "0 auto"');
     expect(app).toContain('activeNav === "settings"');

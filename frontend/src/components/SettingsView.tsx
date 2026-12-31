@@ -56,19 +56,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <Settings size={24} color="var(--accent-teal)" />
-          <h1
-            style={{
-              fontSize: "28px",
-              fontWeight: 800,
-              color: "var(--brand-navy)",
-              letterSpacing: "-0.025em",
-              lineHeight: 1.15,
-            }}
-          >
+          <h1 className="page-heading-title">
             Workspace <span className="gradient-phrase">Settings</span>
           </h1>
         </div>
-        <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginTop: "6px" }}>
+        <p className="page-heading-subtitle" style={{ marginTop: "6px" }}>
           Configure layout preferences, manage local device storage, and review privacy &amp; extension status.
         </p>
       </div>

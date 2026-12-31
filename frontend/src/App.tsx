@@ -8,8 +8,8 @@ import { FileUploader } from "./components/FileUploader";
 import { DecodingInterface } from "./components/DecodingInterface";
 import { ValidationInterface } from "./components/ValidationInterface";
 import { HistoryView } from "./components/HistoryView";
-import { TransformationFlowGraphic } from "./components/TransformationFlowGraphic";
 import { OverviewView } from "./components/OverviewView";
+import { TransformationFlowGraphic } from "./components/TransformationFlowGraphic";
 import { RecentFilesPanel } from "./components/RecentFilesPanel";
 import { SettingsView } from "./components/SettingsView";
 import { DocsModal } from "./components/DocsModal";
@@ -59,7 +59,7 @@ export const App: React.FC = () => {
     });
   };
 
-  // Active workspace navigation (default: overview)
+  // Start with the original product overview; the main CTA opens Rename Files.
   const [activeNav, setActiveNav] = useState<NavItem>("overview");
   const [generationMode, setGenerationMode] = useState<GenerationMode>("freeText");
   const [recentRecords, setRecentRecords] = useState<SessionPlateRecord[]>(() => loadLocalHistory());
@@ -503,43 +503,35 @@ export const App: React.FC = () => {
         <div className="workspace-content" key={activeNav}>
           <main className="workspace-area">
             {/* ================================================================
-                VIEW: OVERVIEW (Default)
+                VIEW: OVERVIEW
                ================================================================ */}
             {activeNav === "overview" && (
               <OverviewView
-                onNavigate={(dest) => setActiveNav(dest)}
+                onNavigate={(destination) => setActiveNav(destination)}
                 onOpenDocs={() => setShowDocs(true)}
               />
             )}
 
             {/* ================================================================
-                VIEW: GENERATION (Standardizer)
+                VIEW: RENAME FILES (Standardizer)
                ================================================================ */}
             {activeNav === "generate" && (
-              <div style={{ width: "100%", maxWidth: "1024px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "24px" }}>
-                {/* Generation Page Header */}
-                <div>
-                  <h1
-                    style={{
-                      fontSize: "30px",
-                      fontWeight: 800,
-                      color: "var(--brand-navy)",
-                      letterSpacing: "-0.025em",
-                      lineHeight: 1.15,
-                    }}
-                  >
-                    Generate <span className="gradient-phrase">standardized filenames</span>
+              <div className="rename-workflow" style={{ width: "100%", maxWidth: "1024px", margin: "0 auto", display: "flex", flexDirection: "column", gap: "24px" }}>
+                <div className="rename-workflow-heading">
+                  <h1 className="page-heading-title rename-workflow-title">
+                    Rename your <span className="gradient-phrase">files.</span>
                   </h1>
-                  <p style={{ fontSize: "14px", color: "var(--text-secondary)", marginTop: "4px" }}>
-                    Turn any file name into the OpenPlate format:{" "}
-                    <code style={{ fontFamily: "var(--font-mono)", color: "var(--text-primary)", fontWeight: 600 }}>
-                      category_title_LANG_YYYY_MM_DD.ext
-                    </code>
+                  <p className="page-heading-subtitle" style={{ marginTop: "6px" }}>
+                    Generate consistent, standardized filenames using OpenPlate Spec 3.0.
                   </p>
                 </div>
 
-                {/* 1. File Drop Zone (Before filename text entry) */}
-                <div style={{ width: "100%" }}>
+                {/* Batch upload stays available as a secondary workflow. */}
+                <section className="batch-rename-section" aria-labelledby="batch-rename-heading" style={{ width: "100%" }}>
+                  <div className="batch-rename-heading">
+                    <h2 id="batch-rename-heading">Rename multiple files</h2>
+                    <p>Upload files to generate standardized names in one pass.</p>
+                  </div>
                   <FileUploader
                     onAddFiles={handleAddFiles}
                     disabled={isProcessingAny}
@@ -571,6 +563,7 @@ export const App: React.FC = () => {
                   {/* Multiple Selected Files Header / Bulk Action Bar */}
                   {selectedFiles.length > 0 && (
                     <div
+                      className="selected-files-toolbar"
                       style={{
                         width: "100%",
                         marginTop: "16px",
@@ -585,7 +578,7 @@ export const App: React.FC = () => {
                         boxShadow: "var(--shadow-soft)",
                       }}
                     >
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <div className="selected-files-summary" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                         <span style={{ fontSize: "14px", fontWeight: 700, color: "var(--text-primary)" }}>
                           Selected Files ({selectedFiles.length})
                         </span>
@@ -640,13 +633,14 @@ export const App: React.FC = () => {
                       ))}
                     </div>
                   )}
-                </div>
+                </section>
 
                 {/* 2. Mode Switch: Sliding Thumb with Tablist Semantics */}
-                <div>
+                <div className="generation-mode-switch">
                   <div
                     role="tablist"
                     aria-label="Input mode selector"
+                    className="generation-mode-tabs"
                     onKeyDown={(e) => {
                       if (e.key === "ArrowRight" || e.key === "ArrowDown") {
                         setGenerationMode("structured");
@@ -739,6 +733,7 @@ export const App: React.FC = () => {
                   role="tabpanel"
                   id="panel-free-text"
                   aria-labelledby="tab-free-text"
+                  className="generation-input-panel"
                   style={{
                     display: generationMode === "freeText" ? "block" : "none",
                     animation: generationMode === "freeText" ? "pageFadeRise 220ms cubic-bezier(0.22, 1, 0.36, 1)" : "none",
@@ -756,6 +751,7 @@ export const App: React.FC = () => {
                   role="tabpanel"
                   id="panel-structured"
                   aria-labelledby="tab-structured"
+                  className="generation-input-panel"
                   style={{
                     display: generationMode === "structured" ? "block" : "none",
                     animation: generationMode === "structured" ? "pageFadeRise 220ms cubic-bezier(0.22, 1, 0.36, 1)" : "none",
@@ -769,7 +765,7 @@ export const App: React.FC = () => {
 
                 {/* 4. Result Card with Compact Collapsible Pipeline */}
                 {currentManualResult && (
-                  <div style={{ width: "100%", animation: "pageFadeRise 220ms cubic-bezier(0.22, 1, 0.36, 1)" }}>
+                  <div className="manual-result-panel" style={{ width: "100%", animation: "pageFadeRise 220ms cubic-bezier(0.22, 1, 0.36, 1)" }}>
                     <ResultCard
                       id={currentManualResult.id}
                       rawName={currentManualResult.rawName}
@@ -782,7 +778,7 @@ export const App: React.FC = () => {
 
                 {/* If no result yet, display informative compact pipeline labeled "Example" */}
                 {!currentManualResult && selectedFiles.length === 0 && (
-                  <div style={{ width: "100%" }}>
+                  <div className="example-transformation-panel" style={{ width: "100%" }}>
                     <TransformationFlowGraphic
                       isExample={true}
                       collapsible={true}

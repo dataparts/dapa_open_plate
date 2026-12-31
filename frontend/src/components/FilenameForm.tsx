@@ -85,10 +85,21 @@ export const FilenameForm: React.FC<FilenameFormProps> = ({
 
   return (
     <div style={{ width: "100%" }}>
-      {/* Input Form Card */}
+      <div style={{ marginBottom: "9px" }}>
+        <label
+          htmlFor="original-filename-input"
+          style={{ display: "block", fontSize: "14px", fontWeight: 700, color: "var(--text-primary)" }}
+        >
+          Original filename
+        </label>
+        <p style={{ marginTop: "3px", fontSize: "12.5px", color: "var(--text-secondary)" }}>
+          Enter the current filename, including its extension.
+        </p>
+      </div>
+
       <form
         onSubmit={handleSubmit}
-        className="free-text-form"
+        className={`free-text-form ${activeError ? "has-error" : ""}`}
         style={{
           backgroundColor: "var(--surface-neutral)",
           border: `1.5px solid ${activeError ? "var(--status-error-border)" : "var(--border-default)"}`,
@@ -103,6 +114,7 @@ export const FilenameForm: React.FC<FilenameFormProps> = ({
       >
         <input
           ref={inputRef}
+          id="original-filename-input"
           type="text"
           value={currentVal}
           onChange={handleInputChange}
@@ -120,7 +132,7 @@ export const FilenameForm: React.FC<FilenameFormProps> = ({
             padding: "0 12px",
             width: "100%",
           }}
-          aria-label="Filename to standardize"
+          aria-label="Original filename"
           aria-invalid={!!activeError}
           aria-describedby={activeError ? "free-text-error" : undefined}
         />
@@ -163,7 +175,7 @@ export const FilenameForm: React.FC<FilenameFormProps> = ({
             </>
           ) : (
             <>
-              <span>Standardize filename</span>
+              <span>Generate filename</span>
               <ArrowRight size={18} />
             </>
           )}
